@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quiz Hub — Students</title>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --primary: #1a4d8f; --primary-hover: #13396b;
+      --ok: #15803d; --danger: #c62828; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; font-size: 15px; }
+    .container { max-width: 560px; margin: 0 auto; padding: 18px 14px 60px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px;
+      margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.05); }
+    .school-tag { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.05em; color: var(--primary);
+      text-transform: uppercase; margin-bottom: 4px; }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .sub { margin: 0 0 4px; color: var(--muted); font-size: 0.92rem; }
+    .step { font-weight: 800; color: var(--primary); font-size: 0.8rem; text-transform: uppercase;
+      letter-spacing: 0.04em; margin: 22px 0 4px; }
+    label.lbl { display: block; font-weight: 600; margin: 10px 0 6px; font-size: 0.92rem; }
+    select, input[type=email], input[type=text] { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 1rem; font-family: inherit; background: #fff; }
+    select:focus, input:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+    .hint { font-size: 0.84rem; color: var(--muted); margin-top: 6px; }
+    .btn { display: block; width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px 18px;
+      border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 18px; font-family: inherit; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-light { background: #eef2f7; color: var(--text); }
+    .btn-light:hover { background: #e2e8f0; }
+    .cam-btn { display: block; width: 100%; text-align: center; border: 2px dashed #93c5fd; background: #eff6ff;
+      color: var(--primary); border-radius: 10px; padding: 18px 12px; font-weight: 700; cursor: pointer;
+      margin-top: 10px; font-size: 1rem; font-family: inherit; }
+    #camVideo { width: 100%; border-radius: 10px; margin-top: 10px; display: block; background: #0f172a;
+      transform: scaleX(-1); max-height: 70vh; object-fit: cover; }
+    #photoPreview { width: 100%; border-radius: 10px; margin-top: 10px; display: block; border: 1px solid var(--border); }
+    .tips { font-size: 0.86rem; margin: 6px 0 0; padding-left: 20px; color: #334155; }
+    .alert { padding: 12px 14px; border-radius: 8px; margin: 12px 0; font-size: 0.9rem; }
+    .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-weight: 600; }
+    .alert-ok { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; }
+    .privacy { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+      font-size: 0.85rem; color: #334155; }
+    .privacy p { margin: 6px 0; }
+    .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-weight: 600; cursor: pointer; }
+    .check input { margin-top: 4px; width: 18px; height: 18px; flex-shrink: 0; }
+    .hidden { display: none !important; }
+    .center { text-align: center; }
+    .big { font-size: 2.6rem; line-height: 1; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Warning for Messenger / Facebook / Instagram in-app browsers -->
+    <div id="inAppWarn" class="card alert-warn hidden">
+      <b>Open this page in Chrome or Safari.</b>
+      <p style="margin:6px 0 0">You opened this link inside an app (like Messenger or Facebook). The camera may not work here.
+        Tap the <b>⋯</b> or <b>⋮</b> menu at the top and choose <b>“Open in browser”</b>, or copy the link and paste it into Chrome or Safari.</p>
+      <button type="button" class="btn btn-light" id="btnCopyLink" style="margin-top:10px">Copy this page’s link</button>
+    </div>
+
+    <!-- LOADING -->
+    <div id="viewLoading" class="card center"><p>Loading…</p></div>
+
+    <!-- ERROR -->
+    <div id="viewError" class="card hidden">
+      <h1 id="errorTitle">Something went wrong</h1>
+      <div id="errorMsg" class="alert alert-err"></div>
+    </div>
+
+    <!-- HOME (no link code): connection check -->
+    <div id="viewHome" class="card center hidden">
+      <div class="big">✅</div>
+      <h1>Quiz Hub is connected</h1>
+      <p class="sub" id="homeLine"></p>
+      <p class="hint">Students: please use the exact link your teacher sent you.</p>
+    </div>
+
+    <!-- REGISTRATION FORM -->
+    <div id="viewForm" class="card hidden">
+      <div id="schoolTag" class="school-tag"></div>
+      <h1>Class Registration</h1>
+      <p class="sub" id="classLine"></p>
+      <p class="sub" id="teacherLine"></p>
+
+      <div class="alert alert-info">Register only once. Your access code for all quizzes in this class will be sent to your email.</div>
+
+      <div class="step">Step 1 · Your name</div>
+      <label class="lbl" for="nameSelect">Choose your name from the class list</label>
+      <select id="nameSelect"><option value="">— Choose your name —</option></select>
+      <div class="hint">Name not on the list? Message your teacher before registering.</div>
+
+      <div class="step">Step 2 · Your email</div>
+      <label class="lbl" for="email1">Email address you check most often</label>
+      <input type="email" id="email1" autocomplete="email" placeholder="name@example.com">
+      <label class="lbl" for="email2">Type the same email again</label>
+      <input type="email" id="email2" autocomplete="off" placeholder="name@example.com">
+      <div class="hint">Your access code will be sent here. Use your own email, not a classmate’s.</div>
+
+      <div id="selfieSection" class="hidden">
+        <div class="step">Step 3 · Selfie with your school ID</div>
+        <ul class="tips">
+          <li>Hold your <b>school ID beside your face</b>.</li>
+          <li>Your face and the ID photo must both be clear.</li>
+          <li>Use good lighting. No sunglasses, mask or cap.</li>
+        </ul>
+        <button type="button" class="cam-btn" id="btnOpenCam">📷 Open camera</button>
+        <div id="camWrap" class="hidden">
+          <video id="camVideo" playsinline autoplay muted></video>
+          <button type="button" class="btn" id="btnCapture" style="margin-top:10px">📸 Take photo</button>
+        </div>
+        <div id="camMsg" class="alert alert-err hidden"></div>
+        <img id="photoPreview" class="hidden" alt="Your selfie">
+      </div>
+
+      <div class="step" id="privacyStep">Step 4 · Privacy notice</div>
+      <div class="privacy">
+        <p><b>Privacy notice (Data Privacy Act of 2012)</b></p>
+        <p>Your teacher, <b id="pTeacher"></b>, collects your <b>name</b>, <b>email address</b><span id="pSelfie"> and a <b>selfie holding your school ID</b></span> to (1) send you your quiz access code and (2) confirm that you are the one taking quizzes in this class.</p>
+        <p>During quizzes, your teacher may also turn on your camera to take photos of you at random times, and the quiz records when you leave the quiz screen.</p>
+        <p>This information is kept in your teacher’s private Google Drive, is seen only by your teacher, and is deleted at the end of the semester. You may ask your teacher to show, correct or delete your information at any time.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="consent"> <span>I have read the privacy notice and I agree.</span></label>
+
+      <div id="formError" class="alert alert-err hidden"></div>
+      <button id="btnSubmit" class="btn" type="button">Submit registration</button>
+    </div>
+
+    <!-- DONE -->
+    <div id="viewDone" class="card center hidden">
+      <div class="big">✅</div>
+      <h1 id="doneTitle">You’re registered!</h1>
+      <p id="doneMsg"></p>
+      <div id="doneWarn" class="alert alert-err hidden"></div>
+      <p class="hint">Keep your access code private. Do not share it with classmates. You may now close this page.</p>
+    </div>
+  </div>
+
+<script>
+  const SITE_VERSION = 'Stage 1 — v1.1';
+  const API = String(window.QUIZHUB_API || '').trim();
+  const R = { info: null, photo: '', regCode: '' };
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------- Helpers ----------------
+  function show(id) {
+    ['viewLoading', 'viewError', 'viewHome', 'viewForm', 'viewDone'].forEach(v => $(v).classList.add('hidden'));
+    $(id).classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+  function showError(title, msg) {
+    $('errorTitle').textContent = title;
+    $('errorMsg').textContent = msg;
+    show('viewError');
+  }
+  function formError(msg) {
+    const el = $('formError');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function api(action, data) {
+    let res;
+    try {
+      res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action }, data || {})),
+        redirect: 'follow'
+      });
+    } catch (e) {
+      throw new Error('Cannot reach the server. Check your internet connection and try again.');
+    }
+    if (!res.ok) throw new Error('The server answered with an error (' + res.status + '). Please try again.');
+    try {
+      return await res.json();
+    } catch (e) {
+      throw new Error('The server gave an unexpected answer. Please tell your teacher (the site setup may need checking).');
+    }
+  }
+
+  function isInAppBrowser() {
+    return /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|TikTok|musical_ly|Snapchat|Twitter/i.test(navigator.userAgent);
+  }
+
+  $('btnCopyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); $('btnCopyLink').textContent = 'Link copied! Paste it in Chrome or Safari.'; }
+    catch (e) { $('btnCopyLink').textContent = location.href; }
+  });
+
+  // ---------------- Start ----------------
+  (async function start() {
+    if (isInAppBrowser()) $('inAppWarn').classList.remove('hidden');
+
+    if (!API || /PASTE/i.test(API)) {
+      return showError('Site not set up yet', 'This site is not connected to Quiz Hub yet. Teacher: check that config.js contains the line from Teacher Portal → Settings & help.');
+    }
+    const params = new URLSearchParams(location.search);
+    R.regCode = (params.get('reg') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+
+    if (R.regCode) return loadRegistration();
+
+    try {
+      const r = await api('ping');
+      if (!r || !r.ok) throw new Error('No answer.');
+      $('homeLine').textContent = r.school + ' · ' + r.teacher + ' · ' + r.version;
+      show('viewHome');
+    } catch (e) {
+      showError('Not connected', e.message + ' Teacher: check the web app address in config.js, and that the web app is deployed with “Who has access: Anyone”.');
+    }
+  })();
+
+  // ---------------- Registration ----------------
+  async function loadRegistration() {
+    let res;
+    try { res = await api('regInfo', { regCode: R.regCode }); }
+    catch (e) { return showError('Registration', e.message); }
+    if (!res || !res.ok) return showError('Registration', (res && res.error) || 'Something went wrong. Please try again.');
+    R.info = res;
+
+    $('schoolTag').textContent = res.school;
+    $('classLine').textContent = res.subject + ' — ' + res.section + ' · ' + res.semester;
+    $('teacherLine').textContent = 'Teacher: ' + res.teacher;
+    $('pTeacher').textContent = res.teacher;
+
+    if (!res.names.length) {
+      return showError('Registration', 'Everyone on the class list has already registered. If your name is missing or someone registered under your name, message your teacher.');
+    }
+    res.names.forEach(n => {
+      const o = document.createElement('option');
+      o.value = n; o.textContent = n;
+      $('nameSelect').appendChild(o);
+    });
+
+    if (res.requireSelfie) {
+      $('selfieSection').classList.remove('hidden');
+      $('privacyStep').textContent = 'Step 4 · Privacy notice';
+    } else {
+      $('pSelfie').classList.add('hidden');
+      $('privacyStep').textContent = 'Step 3 · Privacy notice';
+    }
+    show('viewForm');
+  }
+
+  // ---------------- Live camera (phones and computers) ----------------
+  let camStream = null;
+  function stopCam() {
+    if (camStream) camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+  window.addEventListener('pagehide', stopCam);
+
+  function camFail(text) {
+    stopCam();
+    $('camWrap').classList.add('hidden');
+    $('btnOpenCam').classList.remove('hidden');
+    $('btnOpenCam').textContent = '📷 Try the camera again';
+    $('camMsg').textContent = text;
+    $('camMsg').classList.remove('hidden');
+  }
+
+  $('btnOpenCam').addEventListener('click', async () => {
+    $('camMsg').classList.add('hidden');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return camFail('This browser cannot open the camera. Please open this link in Chrome or Safari.' +
+        (isInAppBrowser() ? ' (You are inside an app like Messenger. See the yellow box at the top.)' : ''));
+    }
+    const btn = $('btnOpenCam');
+    btn.textContent = 'Opening camera… tap “Allow” if asked';
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
+      });
+      const v = $('camVideo');
+      v.srcObject = camStream;
+      try { await v.play(); } catch (e) {}
+      $('camWrap').classList.remove('hidden');
+      btn.classList.add('hidden');
+    } catch (err) {
+      const name = (err && err.name) || 'Error';
+      let text;
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        text = 'The camera is blocked. To fix it: tap the 🔒 or ⓘ icon (Chrome) or “aA” (Safari) next to the web address, allow the Camera, then reload this page.';
+      } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+        text = 'No camera was found on this device. Please use a phone or a computer with a camera.';
+      } else if (name === 'NotReadableError' || name === 'AbortError') {
+        text = 'The camera is being used by another app (like Zoom, Messenger or the Camera app). Close it and try again.';
+      } else {
+        text = 'Could not open the camera. Please try again, or use another device.';
+      }
+      camFail(text + ' Still not working? Message your teacher. [' + name + ']');
+    }
+  });
+
+  $('btnCapture').addEventListener('click', () => {
+    const v = $('camVideo');
+    if (!v.videoWidth) return formError('The camera is still starting. Wait a second and try again.');
+    const scale = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * scale);
+    c.height = Math.round(v.videoHeight * scale);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); // not mirrored, so the ID text reads correctly
+    R.photo = c.toDataURL('image/jpeg', 0.82);
+    $('photoPreview').src = R.photo;
+    $('photoPreview').classList.remove('hidden');
+    $('formError').classList.add('hidden');
+    stopCam();
+    $('camWrap').classList.add('hidden');
+    $('btnOpenCam').textContent = '🔄 Retake photo';
+    $('btnOpenCam').classList.remove('hidden');
+  });
+
+  // ---------------- Submit ----------------
+  $('btnSubmit').addEventListener('click', async () => {
+    $('formError').classList.add('hidden');
+    const name = $('nameSelect').value;
+    const e1 = $('email1').value.trim().toLowerCase();
+    const e2 = $('email2').value.trim().toLowerCase();
+
+    if (!name) return formError('Please choose your name (Step 1).');
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e1)) return formError('Please enter a valid email address (Step 2).');
+    if (e1 !== e2) return formError('The two email addresses do not match. Please check them (Step 2).');
+    if (R.info.requireSelfie && !R.photo) return formError('Please take a selfie holding your school ID (Step 3).');
+    if (!$('consent').checked) return formError('Please read the privacy notice and tick the box to agree.');
+
+    const btn = $('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = 'Submitting… please wait';
+    let res;
+    try {
+      res = await api('regSubmit', {
+        regCode: R.regCode, name: name, email: e1, consent: true,
+        photo: R.info.requireSelfie ? R.photo : ''
+      });
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Submit registration';
+      return formError(e.message);
+    }
+    if (!res || !res.ok) {
+      btn.disabled = false; btn.textContent = 'Submit registration';
+      return formError((res && res.error) || 'Something went wrong. Please try again.');
+    }
+    $('doneTitle').textContent = 'You’re registered, ' + res.name + '!';
+    if (res.emailed) {
+      $('doneMsg').textContent = 'Your access code was sent to ' + res.maskedEmail + '. Check your Inbox, and also the Spam and Promotions folders.';
+    } else {
+      $('doneMsg').textContent = 'Your registration was saved.';
+      $('doneWarn').textContent = 'We could not email your access code right now. Please message your teacher to get your code.';
+      $('doneWarn').classList.remove('hidden');
+    }
+    show('viewDone');
+  });
+</script>
+</body>
+</html>
