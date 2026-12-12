@@ -94,6 +94,40 @@
     .receipt-code { display: inline-block; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 20px;
       border-radius: 8px; font-size: 1.1rem; font-weight: 700; margin: 12px 0; }
     .receipt-code.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .overlay { position: fixed; inset: 0; z-index: 80; background: rgba(15,23,42,0.92); color: #fff; display: flex;
+      align-items: center; justify-content: center; padding: 24px; text-align: center; }
+    .overlay-card { max-width: 440px; }
+    .overlay-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .overlay-card .btn { background: #fff; color: #0f172a; }
+    .status-line { font-size: 0.84rem; margin-top: 8px; color: #334155; }
+    .meter { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 4px; max-width: 220px; }
+    .meter > div { height: 100%; width: 0%; background: #22c55e; transition: width 0.1s; }
+    .mic-dot { font-size: 0.8rem; }
+    .mic-dot.rec { color: #fca5a5; animation: pulse 1s infinite; }
+    /* drag and drop */
+    .m-row { display: grid; grid-template-columns: 38% 1fr; gap: 8px; align-items: stretch; margin: 8px 0; }
+    .m-term { background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-weight: 700; font-size: 0.93rem; }
+    .m-slot { border: 2px dashed #93c5fd; border-radius: 8px; min-height: 46px; padding: 4px; display: flex; align-items: center;
+      background: #f8fbff; color: var(--muted); font-size: 0.85rem; justify-content: center; }
+    .m-slot.filled { border-style: solid; border-color: var(--primary); background: #eff6ff; justify-content: stretch; }
+    .m-slot.hover, .m-bank.hover { outline: 3px solid #38bdf8; }
+    .m-bank { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: #fcfdff; min-height: 56px; margin-top: 6px; }
+    .tile { background: #fff; border: 2px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; font-size: 0.92rem; cursor: grab;
+      touch-action: none; -webkit-user-select: none; user-select: none; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .m-slot .tile { width: 100%; border-color: var(--primary); }
+    .tile.sel { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 3px rgba(245,158,11,0.3); }
+    .tile.ghost { position: fixed; z-index: 90; pointer-events: none; opacity: 0.92; box-shadow: 0 8px 24px rgba(0,0,0,0.25); max-width: 80vw; }
+    .tile.dragging, .ord-row.dragging { opacity: 0.35; }
+    .ord-row { display: flex; align-items: center; gap: 8px; border: 2px solid var(--border); border-radius: 9px; padding: 8px 10px;
+      margin: 8px 0; background: #fff; -webkit-user-select: none; user-select: none; }
+    .ord-handle { font-size: 1.2rem; color: var(--muted); cursor: grab; touch-action: none; padding: 4px 6px; }
+    .ord-num { font-weight: 800; color: var(--primary); min-width: 20px; }
+    .ord-text { flex: 1; font-size: 0.95rem; }
+    .ord-btn { border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; width: 34px; height: 34px; cursor: pointer; font-size: 0.9rem; }
+    .ord-btn:disabled { opacity: 0.3; }
+    .ord-row.ghost { position: fixed; z-index: 90; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    .ord-line { height: 4px; background: #38bdf8; border-radius: 4px; margin: -2px 0; }
     .preview-tag { background: #7c3aed; color: #fff; font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
   </style>
 </head>
@@ -168,7 +202,7 @@
       <div class="privacy">
         <p><b>Privacy notice (Data Privacy Act of 2012)</b></p>
         <p>Your teacher, <b id="pTeacher"></b>, collects your <b>name</b>, <b>email address</b><span id="pSelfie"> and a <b>selfie holding your school ID</b></span> to (1) send you your quiz access code and (2) confirm that you are the one taking quizzes in this class.</p>
-        <p>During quizzes, your teacher may also turn on your camera to take photos of you at random times, and the quiz records when you leave the quiz screen.</p>
+        <p>During quizzes, your teacher may also turn on your camera to take photos of you at random times and when something unusual is detected (for example, no face or another person in view), and your microphone to record short audio clips (about 10 seconds) if talking is detected — you are told whenever a clip is recorded. The quiz also records when you leave the quiz screen or use a second monitor.</p>
         <p>This information is kept in your teacher’s private Google Drive, is seen only by your teacher, and is deleted at the end of the semester. You may ask your teacher to show, correct or delete your information at any time.</p>
       </div>
       <label class="check"><input type="checkbox" id="consent"> <span>I have read the privacy notice and I agree.</span></label>
@@ -195,12 +229,22 @@
         <strong id="barName" style="font-size:0.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></strong>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span id="barMic" class="pill pill-save mic-dot hidden">🎤</span>
         <span id="barSave" class="pill pill-save">Saved</span>
         <span id="barStrike" class="pill pill-strike">Switches: 0</span>
         <span id="barTimer" class="pill pill-timer">--:--</span>
       </div>
     </div>
     <div class="progress-wrap"><div id="barProgress" class="progress-fill"></div></div>
+  </div>
+
+  <div id="quizOverlay" class="overlay hidden">
+    <div class="overlay-card">
+      <div style="font-size:2.4rem" id="ovIcon">⚠️</div>
+      <h2 id="ovTitle"></h2>
+      <p id="ovText"></p>
+      <button type="button" class="btn" id="ovBtn"></button>
+    </div>
   </div>
 
   <div class="container quiz-wrap">
@@ -215,6 +259,7 @@
         <b>RULES — READ CAREFULLY</b>
         <ul class="rules" id="qRules"></ul>
       </div>
+      <div id="qDeviceWarn" class="alert alert-err hidden"></div>
       <div id="qLoginErr" class="alert alert-err hidden"></div>
 
       <label class="lbl" for="qName">Your name</label>
@@ -227,6 +272,8 @@
         <p class="hint" style="margin-top:0">This quiz takes photos of you at random times. Turn on your camera, and keep your face visible.</p>
         <button type="button" class="cam-btn" id="qCamBtn">📷 Turn on camera</button>
         <video id="loginCam" class="hidden" playsinline autoplay muted></video>
+        <div id="faceStatus" class="status-line hidden"></div>
+        <div id="micStatus" class="status-line hidden">🎤 Microphone level <div class="meter"><div id="micMeter"></div></div></div>
         <div id="qCamMsg" class="alert alert-err hidden"></div>
       </div>
 
@@ -266,7 +313,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 2 — v2.0';
+  const SITE_VERSION = 'Stage 2.5 — v2.5';
   const API = String(window.QUIZHUB_API || '').trim();
   const R = { info: null, photo: '', regCode: '' };
   const $ = (id) => document.getElementById(id);
@@ -492,6 +539,10 @@
     max: 0, tab: 0, away: 0, paste: 0, camOff: 0, active: false, submitting: false, retryReason: '', selected: '', multi: [],
     openedAt: 0, confirming: false, queue: [], saving: false, answers: {}, solutions: {}, times: {}, stream: null,
     photoAt: {}, photoTimers: [], photoCount: 0, photosTaken: 0, camera: false, wakeLock: null, timer: null,
+    screens: 0, fsExit: 0, faceNo: 0, faceMulti: 0, lookAway: 0, talk: 0, micOff: 0, faceOff: 0,
+    desktop: false, faceCheck: false, mic: false, screenBlocked: false, fsBlocked: false, blurAt: 0, blurTimer: null,
+    matchPlace: {}, orderArr: [], audioCtx: null, analyser: null, recording: false, clips: 0, lastClipEnd: -1e9,
+    faceReady: false, faceLoop: null, voiceLoop: null, screenLoop: null,
     awayStart: null, lastSwitch: -1e9, pendingStrike: null, pendingHiddenAt: 0, unloading: false, title: '', kind: 'Quiz', showScore: false
   };
   const PREVIEW_NAME = 'TEACHER PREVIEW';
@@ -531,10 +582,21 @@
     rules.appendChild(li('Copy and paste are turned off.'));
     rules.appendChild(li('Use Chrome or Safari (not inside Messenger). Turn on Do Not Disturb so notifications do not pull you away.'));
     rules.appendChild(li('Use one device only. Opening it on another device ends the session on the first one.'));
+    Q.desktop = !isMobileDevice();
+    Q.faceCheck = Boolean(r.camera && r.faceCheck);
+    Q.mic = Boolean(r.mic);
+    if (Q.desktop) rules.appendChild(li('On a laptop or computer: use Google Chrome or Microsoft Edge, the ' + noun() + ' runs in full screen, and only ONE screen is allowed (unplug extra monitors). Clicking outside the ' + noun() + ' window counts as a switch.'));
+    if (Q.faceCheck) rules.appendChild(li('Keep your face in view. Turning away from the screen, leaving the camera, or another person appearing is recorded with a photo.'));
+    if (Q.mic) rules.appendChild(li('Your microphone stays on. If talking is detected, a short audio clip (about 10 seconds) is recorded and sent to your teacher — you will be told when this happens.'));
+    if (Q.desktop && !desktopBrowserOk()) {
+      $('qDeviceWarn').textContent = 'This browser cannot be used for this ' + noun() + ' on a laptop or computer. Please open this link in Google Chrome or Microsoft Edge.';
+      $('qDeviceWarn').classList.remove('hidden');
+    }
     $('qPledgeText').textContent = 'I will follow these rules, and I understand that locked answers are final.';
 
     r.names.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('qName').appendChild(o); });
     if (r.camera) $('qCamBox').classList.remove('hidden');
+    if (r.camera && Q.mic) $('qCamBtn').textContent = '📷 Turn on camera and microphone';
     $('qStart').textContent = 'Start ' + noun();
     show('viewQuizLogin');
   }
@@ -565,9 +627,14 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       const e = new Error('nomedia'); e.name = 'NoMedia'; throw e;
     }
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    const s = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: Q.mic ? { echoCancellation: false, noiseSuppression: true, autoGainControl: false } : false
+    });
     Q.stream = s;
     s.getVideoTracks().forEach(t => t.addEventListener('ended', onCamEnded));
+    s.getAudioTracks().forEach(t => t.addEventListener('ended', onMicEnded));
+    if (Q.mic) startVoiceMeter(s);
     return s;
   }
   $('qCamBtn').addEventListener('click', async () => {
@@ -579,10 +646,13 @@
       const v = $('loginCam');
       v.srcObject = s; v.classList.remove('hidden');
       try { await v.play(); } catch (e) {}
-      $('qCamBtn').textContent = '✓ Camera is on';
+      $('qCamBtn').textContent = Q.mic ? '✓ Camera and microphone are on' : '✓ Camera is on';
+      if (Q.mic) $('micStatus').classList.remove('hidden');
+      if (Q.faceCheck) loadFaceCheck();
     } catch (err) {
-      $('qCamBtn').textContent = '📷 Turn on camera';
-      msg.textContent = err.name === 'NoMedia' ? 'This browser cannot use the camera. Open this link in Chrome or Safari.' : camErrorText(err);
+      $('qCamBtn').textContent = Q.mic ? '📷 Turn on camera and microphone' : '📷 Turn on camera';
+      msg.textContent = err.name === 'NoMedia' ? 'This browser cannot use the camera. Open this link in Chrome or Safari.'
+        : camErrorText(err) + (Q.mic ? ' (This ' + noun() + ' also needs the microphone — allow both.)' : '');
       msg.classList.remove('hidden');
     }
   });
@@ -597,6 +667,7 @@
     try {
       const s = await openQuizCamera();
       const m = $('camMini'); m.srcObject = s; m.classList.remove('off');
+      if (Q.mic && Q.analyser) { if (Q.audioCtx && Q.audioCtx.state === 'suspended') Q.audioCtx.resume().catch(() => {}); }
       try { await m.play(); } catch (e) {}
       $('examBanner').classList.add('hidden');
     } catch (err) {
@@ -650,6 +721,457 @@
     pool.slice(0, n).forEach(i => { Q.photoAt[i] = true; });
   }
 
+
+  // =====================================================================
+  // DEVICE, SCREEN AND FULL-SCREEN CHECKS
+  // =====================================================================
+  function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  }
+  // Chrome and Edge can tell whether a second monitor is connected (screen.isExtended).
+  function desktopBrowserOk() { return 'isExtended' in window.screen; }
+  function micLive() {
+    return Boolean(Q.stream && Q.stream.getAudioTracks().some(t => t.readyState === 'live'));
+  }
+  function waitFor(fn, ms) {
+    return new Promise(resolve => {
+      const t0 = Date.now();
+      (function check() { if (fn() || Date.now() - t0 > ms) return resolve(); setTimeout(check, 200); })();
+    });
+  }
+  function enterFullscreen() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) return el.requestFullscreen().catch(() => {});
+    return Promise.resolve();
+  }
+  function showOverlay(icon, title, text, btnText, onBtn) {
+    $('ovIcon').textContent = icon;
+    $('ovTitle').textContent = title;
+    $('ovText').textContent = text;
+    const b = $('ovBtn');
+    b.textContent = btnText || '';
+    b.classList.toggle('hidden', !btnText);
+    b.onclick = onBtn || null;
+    $('quizOverlay').classList.remove('hidden');
+  }
+  function hideOverlay() { $('quizOverlay').classList.add('hidden'); }
+  function refreshOverlay() {
+    if (!Q.active) return hideOverlay();
+    if (Q.screenBlocked) {
+      return showOverlay('🖥️', 'Second screen detected', 'Only one screen is allowed. Unplug the extra monitor (or set your display to one screen). This was recorded. The ' + noun() + ' continues when it is gone — the timer keeps running.', '', null);
+    }
+    if (Q.fsBlocked) {
+      return showOverlay('⛶', 'You left full screen', 'Leaving full screen was recorded. Tap the button to go back to full screen and continue.', 'Return to full screen', () => {
+        enterFullscreen().then(() => { if (document.fullscreenElement) { Q.fsBlocked = false; refreshOverlay(); } });
+      });
+    }
+    hideOverlay();
+  }
+  function checkScreens() {
+    if (!Q.active || !Q.desktop || Q.preview || !('isExtended' in window.screen)) return;
+    const ext = Boolean(window.screen.isExtended);
+    if (ext && !Q.screenBlocked) {
+      Q.screenBlocked = true;
+      Q.screens++;
+      addStrike('A second screen was connected.');
+      takePhoto('screen');
+      refreshOverlay();
+    } else if (!ext && Q.screenBlocked) {
+      Q.screenBlocked = false;
+      refreshOverlay();
+    }
+  }
+  function startScreenWatch() {
+    try { window.screen.addEventListener('change', checkScreens); } catch (e) {}
+    Q.screenLoop = setInterval(checkScreens, 3000);
+    checkScreens();
+    if (!document.fullscreenElement && !Q.preview) { Q.fsBlocked = true; refreshOverlay(); }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (!Q.active || !Q.desktop || Q.submitting) return;
+    if (!document.fullscreenElement) {
+      if (!Q.preview) { Q.fsExit++; enqueue({}); }
+      Q.fsBlocked = !Q.preview;
+    } else {
+      Q.fsBlocked = false;
+    }
+    refreshOverlay();
+  });
+  // A strike that is not a tab switch (e.g., second screen) — uses the same limit
+  function addStrike(why) {
+    Q.tab++;
+    updateStrike();
+    enqueue({});
+    if (Q.max && Q.tab >= Q.max) {
+      showBanner(why + ' ' + Q.max + ' STRIKES REACHED — YOUR ' + noun().toUpperCase() + ' HAS ENDED AND IS BEING SUBMITTED.', false);
+      submit('TERMINATED_TAB_SWITCHES');
+    } else {
+      showBanner('WARNING: ' + why + ' This counts as switch #' + Q.tab + (Q.max ? ' of ' + Q.max + '.' : '.'), false);
+    }
+  }
+
+  // =====================================================================
+  // FACE CHECK (runs on the student's device; only flags and photos are sent)
+  // =====================================================================
+  const FACE_LIB = window.QUIZHUB_FACE_LIB || 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
+  const FACE_MODELS = window.QUIZHUB_FACE_MODELS || 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+  let faceLoading = null;
+  function setFaceStatus(text) { const el = $('faceStatus'); el.textContent = text; el.classList.remove('hidden'); }
+  function loadFaceCheck() {
+    if (faceLoading) return faceLoading;
+    setFaceStatus('🙂 Face check: loading (first time only, about 1.5 MB)…');
+    faceLoading = new Promise((resolve) => {
+      const sc = document.createElement('script');
+      sc.src = FACE_LIB; sc.async = true;
+      sc.onload = async () => {
+        try {
+          await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODELS);
+          await faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODELS);
+          Q.faceReady = true;
+          setFaceStatus('🙂 Face check: ready ✓');
+        } catch (e) {
+          setFaceStatus('Face check could not load on this device. Your teacher will see this.');
+        }
+        resolve(Q.faceReady);
+      };
+      sc.onerror = () => { setFaceStatus('Face check could not load (check your internet). Your teacher will see this.'); resolve(false); };
+      document.head.appendChild(sc);
+    });
+    return faceLoading;
+  }
+  const FS = { noFaceSince: 0, multiSince: 0, awaySince: 0, noFaceDone: false, multiDone: false, awayDone: false, busy: false, slow: 0 };
+  function startFaceLoop() {
+    const go = async () => {
+      const ready = await loadFaceCheck();
+      if (!ready) { Q.faceOff = 1; enqueue({}); return; }
+      Q.faceLoop = setInterval(faceTick, 1500);
+    };
+    go();
+  }
+  async function faceTick() {
+    if (!Q.active || FS.busy || document.hidden || Q.screenBlocked || Q.fsBlocked) return;
+    const v = photoSource();
+    if (!v) return;
+    if (FS.slow > 0) { FS.slow--; return; } // skip ticks on slow devices
+    FS.busy = true;
+    const t0 = performance.now();
+    let dets = [];
+    try {
+      dets = await faceapi.detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks(true);
+    } catch (e) { FS.busy = false; return; }
+    const took = performance.now() - t0;
+    if (took > 1200) FS.slow = 1;
+    FS.busy = false;
+    const now = performance.now();
+    const n = dets.length;
+    // 1) no face for 5 seconds
+    if (n === 0) {
+      if (!FS.noFaceSince) FS.noFaceSince = now;
+      if (!FS.noFaceDone && now - FS.noFaceSince >= 5000) {
+        FS.noFaceDone = true; Q.faceNo++; enqueue({}); takePhoto('noface');
+        showBanner('Keep your face in view of the camera. This was recorded.', false);
+      }
+    } else { FS.noFaceSince = 0; FS.noFaceDone = false; }
+    // 2) two or more faces for 2 seconds
+    if (n >= 2) {
+      if (!FS.multiSince) FS.multiSince = now;
+      if (!FS.multiDone && now - FS.multiSince >= 2000) {
+        FS.multiDone = true; Q.faceMulti++; enqueue({}); takePhoto('faces');
+        showBanner('Another person was detected near you. This was recorded.', false);
+      }
+    } else { FS.multiSince = 0; FS.multiDone = false; }
+    // 3) head turned to the side for 3 seconds (looking down at notes is allowed)
+    let sideways = false;
+    if (n === 1) {
+      const pts = dets[0].landmarks.positions;
+      const width = pts[16].x - pts[0].x;
+      if (width > 0) {
+        const r = (pts[30].x - pts[0].x) / width;
+        sideways = r < 0.3 || r > 0.7;
+      }
+    }
+    if (sideways) {
+      if (!FS.awaySince) FS.awaySince = now;
+      if (!FS.awayDone && now - FS.awaySince >= 3000) {
+        FS.awayDone = true; Q.lookAway++; enqueue({}); takePhoto('sideways');
+        showBanner('Please look at your screen. Looking away was recorded.', false);
+      }
+    } else { FS.awaySince = 0; FS.awayDone = false; }
+  }
+
+  // =====================================================================
+  // TALKING CHECK (microphone) + 10-second clips
+  // =====================================================================
+  const VS = { floor: -70, frames: [], bins: null, data: null };
+  function startVoiceMeter(stream) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !stream.getAudioTracks().length) return;
+      if (Q.audioCtx) { try { Q.audioCtx.close(); } catch (e) {} }
+      Q.audioCtx = new AC();
+      const src = Q.audioCtx.createMediaStreamSource(stream);
+      const an = Q.audioCtx.createAnalyser();
+      an.fftSize = 1024; an.smoothingTimeConstant = 0.2;
+      src.connect(an);
+      Q.analyser = an;
+      VS.data = new Float32Array(an.frequencyBinCount);
+      const hz = Q.audioCtx.sampleRate / an.fftSize;
+      VS.bins = [Math.floor(300 / hz), Math.ceil(3400 / hz)];
+      const meter = () => {
+        if (!Q.analyser || Q.active) return;
+        const db = voiceLevel();
+        $('micMeter').style.width = Math.max(0, Math.min(100, (db + 90) * 1.6)) + '%';
+        requestAnimationFrame(meter);
+      };
+      requestAnimationFrame(meter);
+    } catch (e) {}
+  }
+  function voiceLevel() {
+    Q.analyser.getFloatFrequencyData(VS.data);
+    let sum = 0, n = 0;
+    for (let i = VS.bins[0]; i <= VS.bins[1] && i < VS.data.length; i++) { sum += Math.pow(10, VS.data[i] / 10); n++; }
+    return n ? 10 * Math.log10(sum / n + 1e-12) : -120;
+  }
+  function startVoiceWatch() {
+    if (!Q.analyser) return;
+    Q.voiceLoop = setInterval(() => {
+      if (!Q.active) return;
+      const db = voiceLevel();
+      // background level: rises slowly, falls quickly
+      VS.floor = db < VS.floor ? db : VS.floor + 0.03;
+      const voiced = db > VS.floor + 12 && db > -75;
+      VS.frames.push(voiced ? 1 : 0);
+      if (VS.frames.length > 30) VS.frames.shift(); // last 3 seconds
+      const on = VS.frames.reduce((a, b) => a + b, 0);
+      let changes = 0;
+      for (let i = 1; i < VS.frames.length; i++) if (VS.frames[i] !== VS.frames[i - 1]) changes++;
+      // talking = enough voiced time with the on/off rhythm of speech (not a steady fan or engine)
+      if (on >= 12 && changes >= 4 && !Q.recording && performance.now() - Q.lastClipEnd > 60000) {
+        VS.frames = [];
+        onTalking();
+      }
+    }, 100);
+  }
+  function onTalking() {
+    Q.talk++;
+    enqueue({});
+    if (Q.clips >= 6 || typeof MediaRecorder === 'undefined' || !micLive()) {
+      showBanner('🎤 Talking was detected. This was recorded.', false);
+      Q.lastClipEnd = performance.now();
+      return;
+    }
+    recordClip();
+  }
+  function recordClip() {
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
+    let rec;
+    try {
+      rec = new MediaRecorder(new MediaStream(Q.stream.getAudioTracks()), mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : undefined);
+    } catch (e) { Q.lastClipEnd = performance.now(); return; }
+    const chunks = [];
+    Q.recorder = rec;
+    Q.recording = true;
+    Q.clips++;
+    $('barMic').classList.add('rec');
+    $('barMic').textContent = '🎤 REC';
+    showBanner('🎤 Talking was detected. A 10-second audio clip is being recorded and will be sent to your teacher.', false);
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      Q.recording = false;
+      Q.lastClipEnd = performance.now();
+      $('barMic').classList.remove('rec');
+      $('barMic').textContent = '🎤';
+      const blob = new Blob(chunks, { type: (rec.mimeType || mime || 'audio/webm').split(';')[0] });
+      if (!blob.size) return;
+      Q.clipUploading = true;
+      const fr = new FileReader();
+      fr.onload = () => {
+        api('quizAudio', { quizKey: Q.key, token: Q.token, audio: fr.result })
+          .then(() => { if (Q.active) showBanner('🎤 An audio clip was sent to your teacher because talking was detected.', false); })
+          .catch(() => {})
+          .finally(() => { Q.clipUploading = false; });
+      };
+      fr.onerror = () => { Q.clipUploading = false; };
+      fr.readAsDataURL(blob);
+    };
+    rec.start();
+    setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, 10000);
+  }
+  function onMicEnded() {
+    if (!Q.active) return;
+    Q.micOff++;
+    enqueue({});
+    showBanner('Your microphone turned off. Tap here to turn the camera and microphone back on.', true);
+  }
+
+  // =====================================================================
+  // DRAG AND DROP: matching and ordering (mouse and touch)
+  // =====================================================================
+  function startDrag(ev, sourceEl, label, onDrop, onMove) {
+    // returns false if it was just a tap
+    const sx = ev.clientX, sy = ev.clientY;
+    let ghost = null;
+    const move = (e) => {
+      if (!ghost && Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
+      if (!ghost) {
+        ghost = sourceEl.cloneNode(true);
+        ghost.classList.add('ghost');
+        ghost.style.width = sourceEl.getBoundingClientRect().width + 'px';
+        document.body.appendChild(ghost);
+        sourceEl.classList.add('dragging');
+      }
+      ghost.style.left = (e.clientX - 20) + 'px';
+      ghost.style.top = (e.clientY - 20) + 'px';
+      if (onMove) onMove(e);
+      e.preventDefault();
+    };
+    const up = (e) => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      if (ghost) {
+        ghost.remove();
+        sourceEl.classList.remove('dragging');
+        onDrop(e, true);
+      } else {
+        onDrop(e, false);
+      }
+    };
+    document.addEventListener('pointermove', move, { passive: false });
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  }
+
+  let selTile = null; // tap-to-place
+  function renderMatch(it) {
+    const area = $('answerArea');
+    area.innerHTML = '';
+    const placed = Object.keys(Q.matchPlace).map(k => Q.matchPlace[k]);
+    const grid = el('div', 'no-select');
+    it.pairs.forEach(pr => {
+      const row = el('div', 'm-row');
+      row.appendChild(el('div', 'm-term', pr.term));
+      const slot = el('div', 'm-slot');
+      slot.dataset.qid = pr.qid;
+      const val = Q.matchPlace[pr.qid];
+      if (val !== undefined) {
+        slot.classList.add('filled');
+        slot.appendChild(makeTile(it, val, pr.qid));
+      } else {
+        slot.textContent = selTile !== null ? 'Tap to place here' : 'Drop here';
+      }
+      slot.addEventListener('click', (e) => {
+        if (e.target.closest('.tile')) return;
+        if (selTile !== null) { placeTile(it, selTile, pr.qid); }
+      });
+      row.appendChild(slot);
+      grid.appendChild(row);
+    });
+    area.appendChild(grid);
+    area.appendChild(el('div', 'lbl', 'Descriptions (' + (it.options.length - placed.length) + ' left' + (it.options.length > it.pairs.length ? ', some are extra' : '') + '):'));
+    const bank = el('div', 'm-bank no-select');
+    bank.dataset.bank = '1';
+    it.options.filter(o => placed.indexOf(o) === -1).forEach(o => bank.appendChild(makeTile(it, o, null)));
+    if (!bank.children.length) bank.appendChild(el('span', 'hint', 'All descriptions are placed. Tap a placed one to move it back.'));
+    area.appendChild(bank);
+  }
+  function makeTile(it, val, inQid) {
+    const t = el('div', 'tile' + (selTile === val ? ' sel' : ''), val);
+    t.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      ev.preventDefault();
+      let hoverEl = null;
+      startDrag(ev, t, val, (e, dragged) => {
+        if (hoverEl) hoverEl.classList.remove('hover');
+        if (!dragged) {
+          // tap: select, or (if already placed) send back to the bank
+          if (inQid !== null && selTile === null) { delete Q.matchPlace[inQid]; afterMatchChange(it); return; }
+          if (inQid !== null && selTile !== null && selTile !== val) { placeTile(it, selTile, inQid); return; }
+          selTile = selTile === val ? null : val;
+          renderMatch(it);
+          return;
+        }
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const slot = target && target.closest('.m-slot');
+        if (slot) placeTile(it, val, slot.dataset.qid);
+        else if (target && target.closest('.m-bank') && inQid !== null) { delete Q.matchPlace[inQid]; afterMatchChange(it); }
+      }, (e) => {
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const zone = target && (target.closest('.m-slot') || target.closest('.m-bank'));
+        if (zone !== hoverEl) { if (hoverEl) hoverEl.classList.remove('hover'); hoverEl = zone; if (zone) zone.classList.add('hover'); }
+      });
+    });
+    return t;
+  }
+  function placeTile(it, val, qid) {
+    Object.keys(Q.matchPlace).forEach(k => { if (Q.matchPlace[k] === val) delete Q.matchPlace[k]; });
+    Q.matchPlace[qid] = val; // anything already there goes back to the bank
+    selTile = null;
+    afterMatchChange(it);
+  }
+  function afterMatchChange(it) {
+    $('itemError').classList.add('hidden');
+    resetConfirm();
+    renderMatch(it);
+  }
+
+  function renderOrder(it) {
+    const area = $('answerArea');
+    area.innerHTML = '';
+    const list = el('div', 'no-select');
+    Q.orderArr.forEach((txt, i) => {
+      const row = el('div', 'ord-row');
+      row.dataset.i = i;
+      const handle = el('span', 'ord-handle', '⋮⋮');
+      row.appendChild(handle);
+      row.appendChild(el('span', 'ord-num', String(i + 1)));
+      row.appendChild(el('span', 'ord-text', txt));
+      const up = el('button', 'ord-btn', '▲'); up.type = 'button'; up.disabled = i === 0;
+      const dn = el('button', 'ord-btn', '▼'); dn.type = 'button'; dn.disabled = i === Q.orderArr.length - 1;
+      up.addEventListener('click', () => moveOrder(it, i, i - 1));
+      dn.addEventListener('click', () => moveOrder(it, i, i + 1));
+      row.appendChild(up); row.appendChild(dn);
+      handle.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        let line = null;
+        const targetIndex = (y) => {
+          const rows = [].slice.call(list.querySelectorAll('.ord-row'));
+          let idx = rows.length;
+          for (let k = 0; k < rows.length; k++) {
+            const r = rows[k].getBoundingClientRect();
+            if (y < r.top + r.height / 2) { idx = k; break; }
+          }
+          return idx;
+        };
+        startDrag(ev, row, txt, (e, dragged) => {
+          if (line) line.remove();
+          if (!dragged) return;
+          let to = targetIndex(e.clientY);
+          if (to > i) to--;
+          moveOrder(it, i, to);
+        }, (e) => {
+          const idx = targetIndex(e.clientY);
+          if (line) line.remove();
+          line = el('div', 'ord-line');
+          const rows = list.querySelectorAll('.ord-row');
+          if (idx >= rows.length) list.appendChild(line); else list.insertBefore(line, rows[idx]);
+        });
+      });
+      list.appendChild(row);
+    });
+    area.appendChild(list);
+  }
+  function moveOrder(it, from, to) {
+    if (to < 0 || to >= Q.orderArr.length || to === from) { renderOrder(it); return; }
+    const x = Q.orderArr.splice(from, 1)[0];
+    Q.orderArr.splice(to, 0, x);
+    $('itemError').classList.add('hidden');
+    resetConfirm();
+    renderOrder(it);
+  }
+
   // ---------- Start ----------
   $('qStart').addEventListener('click', async () => {
     const err = $('qLoginErr');
@@ -660,14 +1182,21 @@
     if (!name) return fail('Please choose your name.');
     if (!code) return fail('Please type your access code.');
     if (Q.camera && !streamLive()) return fail('Please turn on your camera first (Camera check above).');
+    if (Q.mic && !micLive()) return fail('Please allow the microphone too (tap the camera button above).');
     if (!$('qPledge').checked) return fail('Please tick the box to agree to the rules.');
+    const isPreview = name === PREVIEW_NAME;
+    if (Q.desktop && !desktopBrowserOk() && !isPreview) return fail('On a laptop or computer, please open this link in Google Chrome or Microsoft Edge.');
+    if (Q.desktop && window.screen.isExtended && !isPreview) return fail('A second monitor is connected. Unplug it (or set your display to show on one screen only), then tap Start again.');
     const btn = $('qStart');
     btn.disabled = true; btn.textContent = 'Starting…';
+    if (Q.desktop) enterFullscreen();
+    if (Q.audioCtx && Q.audioCtx.state === 'suspended') Q.audioCtx.resume().catch(() => {});
     enableWakeLock();
+    const undo = () => { btn.disabled = false; btn.textContent = 'Start ' + noun(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
     let r;
     try { r = await api('quizStart', { quizKey: Q.key, name: name, code: code }); }
-    catch (e) { btn.disabled = false; btn.textContent = 'Start ' + noun(); return fail(e.message); }
-    if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'Start ' + noun(); return fail((r && r.error) || 'Could not start. Please try again.'); }
+    catch (e) { undo(); return fail(e.message); }
+    if (!r || !r.ok) { undo(); return fail((r && r.error) || 'Could not start. Please try again.'); }
     launchExam(r);
   });
 
@@ -676,6 +1205,9 @@
     Q.endMs = r.endMs; Q.initialRemain = Math.max(0, r.endMs - r.serverNowMs); Q.perfStart = performance.now();
     Q.max = r.maxSwitches || 0; Q.tab = r.tab || 0; Q.away = r.away || 0; Q.paste = r.paste || 0; Q.camOff = r.camOff || 0;
     Q.photoCount = r.photoCount || 0; Q.photosTaken = r.photosTaken || 0; Q.showScore = r.showScore; Q.camera = Boolean(r.camera);
+    Q.faceCheck = Boolean(r.faceCheck && r.camera); Q.mic = Boolean(r.mic);
+    const c0 = r.counters || {};
+    ['screens', 'fsExit', 'faceNo', 'faceMulti', 'lookAway', 'talk', 'micOff', 'faceOff'].forEach(k => { Q[k] = Number(c0[k]) || 0; });
     Q.active = true;
     $('barName').textContent = Q.name;
     if (Q.preview) { const t = document.createElement('span'); t.className = 'preview-tag'; t.textContent = 'PREVIEW'; $('barName').prepend(t, ' '); }
@@ -696,6 +1228,9 @@
     planPhotos(Q.idx, resumed);
     if (Q.camera) takePhoto(resumed ? 'resume' : 'start');
     if (resumed) showBanner('Welcome back. Your saved answers were kept, and this reload was recorded.', false);
+    if (Q.desktop) startScreenWatch();
+    if (Q.faceCheck) startFaceLoop();
+    if (Q.mic) { startVoiceWatch(); $('barMic').classList.remove('hidden'); }
     renderItem();
   }
 
@@ -773,7 +1308,9 @@
     const area = $('answerArea');
     area.innerHTML = '';
     const changed = () => { $('itemError').classList.add('hidden'); resetConfirm(); };
-    if (it.type === 'MC' || it.type === 'TF' || it.type === 'MATCH') {
+    if (it.type === 'MATCH') { Q.matchPlace = {}; renderMatch(it); return; }
+    if (it.type === 'ORDER') { Q.orderArr = it.options.slice(); renderOrder(it); return; }
+    if (it.type === 'MC' || it.type === 'TF') {
       const wrap = el('div', (it.type === 'TF' ? 'tf-grid ' : '') + 'no-select');
       it.options.forEach(opt => {
         const lbl = el('label', 'opt-card');
@@ -822,6 +1359,8 @@
   }
 
   function currentAnswer(it) {
+    if (it.type === 'MATCH') return Object.assign({}, Q.matchPlace);
+    if (it.type === 'ORDER') return Q.orderArr.slice();
     if (it.type === 'MS') return Q.multi.slice();
     if (it.type === 'IDENT' || it.type === 'NUM' || it.type === 'ESSAY') { const i = $('ansInput'); return i ? i.value.trim() : ''; }
     return Q.selected;
@@ -843,7 +1382,9 @@
     if (!Q.active) return;
     const it = Q.items[Q.idx];
     const a = currentAnswer(it);
-    if (!a || (Array.isArray(a) && !a.length)) return itemError('Please answer before locking this question.');
+    if (it.type === 'MATCH') {
+      if (Object.keys(a).length < it.pairs.length) return itemError('Please match every term before locking (' + Object.keys(a).length + ' of ' + it.pairs.length + ' done).');
+    } else if (!a || (Array.isArray(a) && !a.length)) return itemError('Please answer before locking this question.');
     if (it.type === 'NUM' && !/\d/.test(a)) return itemError('Please type a number.');
     let sol = '';
     if (it.askSolution) {
@@ -867,6 +1408,11 @@
 
   function commit(it, a, sol) {
     const secs = Math.max(1, Math.round((performance.now() - Q.openedAt) / 1000));
+    if (it.type === 'MATCH') {
+      Object.keys(a).forEach(qid => { Q.answers[qid] = a[qid]; Q.times[qid] = secs; });
+      enqueue({ multi: a, secs: secs, idx: Q.idx + 1 });
+      return;
+    }
     Q.answers[it.qid] = a;
     Q.times[it.qid] = secs;
     if (sol) Q.solutions[it.qid] = sol;
@@ -877,6 +1423,10 @@
     const it = Q.items[Q.idx];
     if (!it || Q.answers[it.qid] !== undefined) return;
     const a = currentAnswer(it);
+    if (it.type === 'MATCH') {
+      Object.keys(a).forEach(qid => { Q.answers[qid] = a[qid]; });
+      return;
+    }
     if (!a || (Array.isArray(a) && !a.length)) return;
     Q.answers[it.qid] = a;
     Q.times[it.qid] = Math.max(1, Math.round((performance.now() - Q.openedAt) / 1000));
@@ -891,7 +1441,8 @@
     b.textContent = state === 'saving' ? 'Saving…' : (state === 'retry' ? 'Offline — retrying' : 'Saved ✓');
   }
   function enqueue(item) {
-    Q.queue.push(Object.assign({ tab: Q.tab, away: Q.away, paste: Q.paste, camOff: Q.camOff }, item));
+    Q.queue.push(Object.assign({ tab: Q.tab, away: Q.away, paste: Q.paste, camOff: Q.camOff, screens: Q.screens, fsExit: Q.fsExit,
+      faceNo: Q.faceNo, faceMulti: Q.faceMulti, lookAway: Q.lookAway, talk: Q.talk, micOff: Q.micOff, faceOff: Q.faceOff }, item));
     pump();
   }
   async function pump() {
@@ -971,7 +1522,22 @@
         if (Q.camera && !streamLive()) onCamEnded();
       }
     });
-    window.addEventListener('focus', () => { if (Q.active) enableWakeLock(); });
+    window.addEventListener('focus', () => {
+      if (!Q.active) return;
+      enableWakeLock();
+      if (Q.blurTimer) { clearTimeout(Q.blurTimer); Q.blurTimer = null; }
+      recordReturn();
+    });
+    // Laptops: clicking another window or monitor (the quiz stays visible, so the tab check alone misses it)
+    window.addEventListener('blur', () => {
+      if (!Q.active || !Q.desktop || document.hidden || Q.unloading) return;
+      Q.blurAt = performance.now();
+      if (Q.blurTimer) clearTimeout(Q.blurTimer);
+      Q.blurTimer = setTimeout(() => {
+        Q.blurTimer = null;
+        if (Q.active && !document.hidden && !document.hasFocus()) recordSwitch(Q.blurAt);
+      }, 2000);
+    });
   }
   function recordSwitch(hiddenAt) {
     const now = performance.now();
@@ -1029,6 +1595,10 @@
   // ---------- Submit ----------
   function stopAll() {
     Q.active = false;
+    [Q.faceLoop, Q.voiceLoop, Q.screenLoop].forEach(t => { if (t) clearInterval(t); });
+    hideOverlay();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (Q.audioCtx) { try { Q.audioCtx.close(); } catch (e) {} }
     clearInterval(Q.timer);
     Q.photoTimers.forEach(clearTimeout);
     Q.photoTimers = [];
@@ -1046,8 +1616,12 @@
     Q.active = false;
     clearInterval(Q.timer);
     Q.photoTimers.forEach(clearTimeout);
+    [Q.faceLoop, Q.voiceLoop, Q.screenLoop].forEach(t => { if (t) clearInterval(t); });
+    hideOverlay();
     recordReturn();
     captureCurrentWork();
+    if (Q.recording && Q.recorder) { try { Q.recorder.stop(); } catch (e) {} }
+    await waitFor(() => !Q.recording && !Q.clipUploading, 8000);
     const btn = $('btnLock');
     btn.disabled = true; btn.className = 'btn';
     btn.textContent = reason.indexOf('TERMINATED') !== -1 ? 'Ending — saving your locked answers…' : 'Submitting… please wait';
@@ -1055,7 +1629,8 @@
     let r;
     try {
       r = await api('quizSubmit', { quizKey: Q.key, token: Q.token, reason: reason, answers: Q.answers, solutions: Q.solutions,
-        times: Q.times, tab: Q.tab, away: Q.away, paste: Q.paste, camOff: Q.camOff });
+        times: Q.times, tab: Q.tab, away: Q.away, paste: Q.paste, camOff: Q.camOff, screens: Q.screens, fsExit: Q.fsExit,
+        faceNo: Q.faceNo, faceMulti: Q.faceMulti, lookAway: Q.lookAway, talk: Q.talk, micOff: Q.micOff, faceOff: Q.faceOff });
     } catch (e) { r = { ok: false, error: e.message }; }
     if (!r || !r.ok) {
       if (r && r.kicked) return kickOut(r.error);
