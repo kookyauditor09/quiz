@@ -87,7 +87,7 @@
     .tf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     textarea.answer { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; font-family: inherit; }
     .lock-note { text-align: center; font-size: 0.8rem; color: var(--danger); font-weight: 600; margin-top: 8px; }
-    .btn-confirm { background: var(--ok); }
+    .btn.btn-confirm, .btn.btn-confirm:hover { background: var(--ok); }
     .rules { margin: 6px 0 0; padding-left: 20px; font-size: 0.88rem; }
     .rules li { margin: 4px 0; }
     #loginCam { width: 160px; height: 120px; border-radius: 10px; object-fit: cover; transform: scaleX(-1); background: #0f172a; display: block; margin-top: 10px; }
@@ -670,12 +670,14 @@
       if (Q.mic && Q.analyser) { if (Q.audioCtx && Q.audioCtx.state === 'suspended') Q.audioCtx.resume().catch(() => {}); }
       try { await m.play(); } catch (e) {}
       $('examBanner').classList.add('hidden');
+      $('examBanner').dataset.sticky = '';
     } catch (err) {
-      showBanner(camErrorText(err), false);
+      showBanner(camErrorText(err), true);
     }
   }
   function showBanner(text, cameraFix) {
     const b = $('examBanner');
+    b.dataset.sticky = cameraFix ? '1' : '';
     b.textContent = text;
     b.onclick = cameraFix ? restartCamera : null;
     b.style.cursor = cameraFix ? 'pointer' : 'default';
@@ -689,7 +691,7 @@
     return l.videoWidth ? l : null;
   }
   function takePhoto(kind, tries) {
-    if (!Q.camera || !Q.active || Q.preview) return;
+    if (!Q.camera || !Q.active) return;
     const v = photoSource();
     if (!streamLive() || !v) {
       if ((tries || 0) < 3) { Q.photoTimers.push(setTimeout(() => takePhoto(kind, (tries || 0) + 1), 1500)); return; }
@@ -713,7 +715,7 @@
   }
   function planPhotos(startIdx, isResume) {
     Q.photoAt = {};
-    if (!Q.camera || Q.preview) return;
+    if (!Q.camera) return;
     let n = isResume ? Math.max(0, Q.photoCount - Math.max(0, Q.photosTaken - 1)) : Q.photoCount;
     const pool = [];
     for (let i = startIdx + 1; i < Q.items.length; i++) pool.push(i);
@@ -769,7 +771,7 @@
     hideOverlay();
   }
   function checkScreens() {
-    if (!Q.active || !Q.desktop || Q.preview || !('isExtended' in window.screen)) return;
+    if (!Q.active || !Q.desktop || !('isExtended' in window.screen)) return;
     const ext = Boolean(window.screen.isExtended);
     if (ext && !Q.screenBlocked) {
       Q.screenBlocked = true;
@@ -786,13 +788,13 @@
     try { window.screen.addEventListener('change', checkScreens); } catch (e) {}
     Q.screenLoop = setInterval(checkScreens, 3000);
     checkScreens();
-    if (!document.fullscreenElement && !Q.preview) { Q.fsBlocked = true; refreshOverlay(); }
+    if (!document.fullscreenElement) { Q.fsBlocked = true; refreshOverlay(); }
   }
   document.addEventListener('fullscreenchange', () => {
     if (!Q.active || !Q.desktop || Q.submitting) return;
     if (!document.fullscreenElement) {
-      if (!Q.preview) { Q.fsExit++; enqueue({}); }
-      Q.fsBlocked = !Q.preview;
+      Q.fsExit++; enqueue({});
+      Q.fsBlocked = true;
     } else {
       Q.fsBlocked = false;
     }
@@ -940,14 +942,16 @@
       const db = voiceLevel();
       // background level: rises slowly, falls quickly
       VS.floor = db < VS.floor ? db : VS.floor + 0.03;
-      const voiced = db > VS.floor + 12 && db > -75;
+      const voiced = db > VS.floor + 10 && db > -80;
+      const lvl = Math.max(0, Math.min(3, Math.floor((db - VS.floor) / 6)));
+      if (!Q.recording) $('barMic').textContent = '🎤' + ['', ' ▂', ' ▂▄', ' ▂▄▆'][lvl];
       VS.frames.push(voiced ? 1 : 0);
       if (VS.frames.length > 30) VS.frames.shift(); // last 3 seconds
       const on = VS.frames.reduce((a, b) => a + b, 0);
       let changes = 0;
       for (let i = 1; i < VS.frames.length; i++) if (VS.frames[i] !== VS.frames[i - 1]) changes++;
       // talking = enough voiced time with the on/off rhythm of speech (not a steady fan or engine)
-      if (on >= 12 && changes >= 4 && !Q.recording && performance.now() - Q.lastClipEnd > 60000) {
+      if (on >= 10 && changes >= 3 && !Q.recording && performance.now() - Q.lastClipEnd > 60000) {
         VS.frames = [];
         onTalking();
       }
@@ -1184,9 +1188,8 @@
     if (Q.camera && !streamLive()) return fail('Please turn on your camera first (Camera check above).');
     if (Q.mic && !micLive()) return fail('Please allow the microphone too (tap the camera button above).');
     if (!$('qPledge').checked) return fail('Please tick the box to agree to the rules.');
-    const isPreview = name === PREVIEW_NAME;
-    if (Q.desktop && !desktopBrowserOk() && !isPreview) return fail('On a laptop or computer, please open this link in Google Chrome or Microsoft Edge.');
-    if (Q.desktop && window.screen.isExtended && !isPreview) return fail('A second monitor is connected. Unplug it (or set your display to show on one screen only), then tap Start again.');
+    if (Q.desktop && !desktopBrowserOk()) return fail('On a laptop or computer, please open this link in Google Chrome or Microsoft Edge.');
+    if (Q.desktop && window.screen.isExtended) return fail('A second monitor is connected. Unplug it (or set your display to show on one screen only), then tap Start again.');
     const btn = $('qStart');
     btn.disabled = true; btn.textContent = 'Starting…';
     if (Q.desktop) enterFullscreen();
@@ -1246,6 +1249,7 @@
     $('barProgress').style.width = ((n - 1) / total * 100) + '%';
     $('itemError').classList.add('hidden');
     $('confirmHint').classList.add('hidden');
+    if (!$('examBanner').dataset.sticky) $('examBanner').classList.add('hidden');
     const btn = $('btnLock');
     btn.disabled = false; btn.className = 'btn';
     btn.textContent = n === total ? 'Lock final answer & submit' : 'Lock answer & next →';
@@ -1646,7 +1650,7 @@
     const terminated = reason.indexOf('TERMINATED') !== -1;
     $('doneIcon').textContent = terminated ? '⛔' : '✅';
     $('qDoneTitle').textContent = terminated ? noun()[0].toUpperCase() + noun().slice(1) + ' ended (too many tab switches)'
-      : (reason === 'TIME_EXPIRED' ? 'Time is up — submitted automatically' : (Q.preview ? 'Preview finished (not recorded)' : 'Submitted successfully'));
+      : (reason === 'TIME_EXPIRED' ? 'Time is up — submitted automatically' : (Q.preview ? 'Preview finished (not counted in grades)' : 'Submitted successfully'));
     $('qDoneDesc').textContent = r.answered + ' answer(s) were recorded.';
     $('qDoneRef').textContent = 'Reference ID: ' + (r.refId || '');
     $('qDoneRef').className = 'receipt-code' + (terminated ? ' bad' : '');
