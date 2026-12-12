@@ -54,18 +54,61 @@
     .hidden { display: none !important; }
     .center { text-align: center; }
     .big { font-size: 2.6rem; line-height: 1; margin-bottom: 8px; }
+    /* ---------- Quiz ---------- */
+    .no-select { -webkit-user-select: none; user-select: none; }
+    .sticky-bar { position: sticky; top: 0; z-index: 50; background: #0f294a; color: #fff; padding: 8px 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    .sticky-top { max-width: 760px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pill-timer { background: #1d4ed8; }
+    .pill-timer.urgent { background: var(--danger); animation: pulse 1s infinite; }
+    .pill-strike { background: rgba(255,255,255,0.16); }
+    .pill-strike.s1, .pill-strike.s2 { background: #d97706; }
+    .pill-strike.s3 { background: #ea580c; }
+    .pill-strike.s4 { background: var(--danger); animation: pulse 0.9s infinite; }
+    .pill-save { background: rgba(255,255,255,0.12); font-weight: 600; }
+    .pill-save.retry { background: #b45309; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+    .progress-wrap { max-width: 760px; margin: 7px auto 0; background: rgba(255,255,255,0.18); height: 5px; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #38bdf8; width: 0%; transition: width 0.25s ease; }
+    .cam-mini { width: 44px; height: 33px; border-radius: 6px; object-fit: cover; transform: scaleX(-1); background: #000; border: 2px solid #22c55e; }
+    .cam-mini.off { border-color: var(--danger); }
+    .quiz-wrap { max-width: 760px; }
+    .part-badge { display: inline-block; background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 0.76rem;
+      padding: 4px 10px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .q-counter { float: right; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .canvas-box { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fcfdff; padding: 6px; margin: 10px 0 14px; overflow: hidden; }
+    #qCanvas { display: block; width: 100%; }
+    .opt-card { display: flex; align-items: flex-start; gap: 11px; padding: 12px 14px; margin: 9px 0; border: 2px solid var(--border);
+      border-radius: 9px; cursor: pointer; background: #fff; font-size: 0.98rem; }
+    .opt-card:hover { border-color: #93c5fd; }
+    .opt-card.selected { border-color: var(--primary); background: #eff6ff; font-weight: 600; }
+    .opt-card input { margin-top: 3px; flex-shrink: 0; width: 18px; height: 18px; accent-color: var(--primary); }
+    .tf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    textarea.answer { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+    .lock-note { text-align: center; font-size: 0.8rem; color: var(--danger); font-weight: 600; margin-top: 8px; }
+    .btn-confirm { background: var(--ok); }
+    .rules { margin: 6px 0 0; padding-left: 20px; font-size: 0.88rem; }
+    .rules li { margin: 4px 0; }
+    #loginCam { width: 160px; height: 120px; border-radius: 10px; object-fit: cover; transform: scaleX(-1); background: #0f172a; display: block; margin-top: 10px; }
+    .receipt-code { display: inline-block; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 20px;
+      border-radius: 8px; font-size: 1.1rem; font-weight: 700; margin: 12px 0; }
+    .receipt-code.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .preview-tag { background: #7c3aed; color: #fff; font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
   </style>
 </head>
 <body>
-  <div class="container">
-
+  <div class="container" style="padding-top:0;padding-bottom:0">
     <!-- Warning for Messenger / Facebook / Instagram in-app browsers -->
-    <div id="inAppWarn" class="card alert-warn hidden">
+    <div id="inAppWarn" class="card alert-warn hidden" style="margin-top:14px">
       <b>Open this page in Chrome or Safari.</b>
       <p style="margin:6px 0 0">You opened this link inside an app (like Messenger or Facebook). The camera may not work here.
         Tap the <b>⋯</b> or <b>⋮</b> menu at the top and choose <b>“Open in browser”</b>, or copy the link and paste it into Chrome or Safari.</p>
       <button type="button" class="btn btn-light" id="btnCopyLink" style="margin-top:10px">Copy this page’s link</button>
     </div>
+
+  </div>
+  <div class="container" id="mainBox">
 
     <!-- LOADING -->
     <div id="viewLoading" class="card center"><p>Loading…</p></div>
@@ -144,16 +187,95 @@
     </div>
   </div>
 
+  <!-- ======================= QUIZ: sticky bar ======================= -->
+  <div id="quizBar" class="sticky-bar hidden no-select">
+    <div class="sticky-top">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <video id="camMini" class="cam-mini hidden" playsinline autoplay muted></video>
+        <strong id="barName" style="font-size:0.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></strong>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span id="barSave" class="pill pill-save">Saved</span>
+        <span id="barStrike" class="pill pill-strike">Switches: 0</span>
+        <span id="barTimer" class="pill pill-timer">--:--</span>
+      </div>
+    </div>
+    <div class="progress-wrap"><div id="barProgress" class="progress-fill"></div></div>
+  </div>
+
+  <div class="container quiz-wrap">
+    <!-- QUIZ LOGIN -->
+    <div id="viewQuizLogin" class="card hidden">
+      <div id="qSchool" class="school-tag"></div>
+      <h1 id="qTitle"></h1>
+      <p class="sub" id="qClass"></p>
+      <div id="qWindow" class="alert alert-info"></div>
+      <div id="qInstructions" class="alert alert-info hidden" style="white-space:pre-wrap"></div>
+      <div class="alert alert-warn">
+        <b>RULES — READ CAREFULLY</b>
+        <ul class="rules" id="qRules"></ul>
+      </div>
+      <div id="qLoginErr" class="alert alert-err hidden"></div>
+
+      <label class="lbl" for="qName">Your name</label>
+      <select id="qName"><option value="">— Choose your name —</option></select>
+      <label class="lbl" for="qCode">Your access code (from your registration email)</label>
+      <input type="text" id="qCode" placeholder="ABC-123" autocomplete="off" autocapitalize="characters" spellcheck="false">
+
+      <div id="qCamBox" class="hidden">
+        <div class="step">Camera check</div>
+        <p class="hint" style="margin-top:0">This quiz takes photos of you at random times. Turn on your camera, and keep your face visible.</p>
+        <button type="button" class="cam-btn" id="qCamBtn">📷 Turn on camera</button>
+        <video id="loginCam" class="hidden" playsinline autoplay muted></video>
+        <div id="qCamMsg" class="alert alert-err hidden"></div>
+      </div>
+
+      <label class="check"><input type="checkbox" id="qPledge"> <span id="qPledgeText"></span></label>
+      <button id="qStart" class="btn" type="button">Start</button>
+      <div class="hint center" style="margin-top:14px"><a href="#" id="qPreviewLink">Teacher preview</a></div>
+    </div>
+
+    <!-- QUIZ: one question at a time -->
+    <div id="viewExam" class="hidden">
+      <div id="examBanner" class="alert alert-err hidden no-select"></div>
+      <div class="card">
+        <div class="no-select" style="overflow:hidden">
+          <span id="partBadge" class="part-badge"></span>
+          <span id="qCounter" class="q-counter"></span>
+        </div>
+        <p id="partHint" class="hint no-select" style="margin:8px 0 0"></p>
+        <div class="canvas-box no-select"><canvas id="qCanvas"></canvas></div>
+        <div id="answerArea"></div>
+        <div id="itemError" class="alert alert-err hidden"></div>
+        <div id="confirmHint" class="alert alert-ok hidden no-select"></div>
+        <button id="btnLock" class="btn" type="button">Lock answer &amp; next →</button>
+        <div class="lock-note no-select">Answers are final once locked. You cannot go back.</div>
+      </div>
+    </div>
+
+    <!-- QUIZ: receipt -->
+    <div id="viewQuizDone" class="card center hidden">
+      <div class="big" id="doneIcon">✅</div>
+      <h1 id="qDoneTitle">Submitted</h1>
+      <p id="qDoneDesc"></p>
+      <div id="qDoneRef" class="receipt-code"></div>
+      <div id="qDoneScore" class="hidden" style="font-size:1.2rem;font-weight:800;margin:6px 0"></div>
+      <p id="qDoneMeta" class="hint"></p>
+      <p class="hint">You may now close this page.</p>
+    </div>
+  </div>
+
 <script>
-  const SITE_VERSION = 'Stage 1 — v1.1';
+  const SITE_VERSION = 'Stage 2 — v2.0';
   const API = String(window.QUIZHUB_API || '').trim();
   const R = { info: null, photo: '', regCode: '' };
   const $ = (id) => document.getElementById(id);
 
   // ---------------- Helpers ----------------
   function show(id) {
-    ['viewLoading', 'viewError', 'viewHome', 'viewForm', 'viewDone'].forEach(v => $(v).classList.add('hidden'));
+    ['viewLoading', 'viewError', 'viewHome', 'viewForm', 'viewDone', 'viewQuizLogin', 'viewExam', 'viewQuizDone'].forEach(v => $(v).classList.add('hidden'));
     $(id).classList.remove('hidden');
+    $('mainBox').classList.toggle('hidden', !$('mainBox').contains($(id)));
     window.scrollTo(0, 0);
   }
   function showError(title, msg) {
@@ -198,7 +320,7 @@
   });
 
   // ---------------- Start ----------------
-  (async function start() {
+  async function start() {
     if (isInAppBrowser()) $('inAppWarn').classList.remove('hidden');
 
     if (!API || /PASTE/i.test(API)) {
@@ -206,8 +328,10 @@
     }
     const params = new URLSearchParams(location.search);
     R.regCode = (params.get('reg') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    const quizKey = (params.get('quiz') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
 
     if (R.regCode) return loadRegistration();
+    if (quizKey) return loadQuiz(quizKey);
 
     try {
       const r = await api('ping');
@@ -217,7 +341,7 @@
     } catch (e) {
       showError('Not connected', e.message + ' Teacher: check the web app address in config.js, and that the web app is deployed with “Who has access: Anyone”.');
     }
-  })();
+  }
 
   // ---------------- Registration ----------------
   async function loadRegistration() {
@@ -359,6 +483,607 @@
     }
     show('viewDone');
   });
+
+  // =====================================================================
+  // QUIZ
+  // =====================================================================
+  const Q = {
+    key: '', info: null, token: '', name: '', preview: false, items: [], idx: 0, endMs: 0, initialRemain: 0, perfStart: 0,
+    max: 0, tab: 0, away: 0, paste: 0, camOff: 0, active: false, submitting: false, retryReason: '', selected: '', multi: [],
+    openedAt: 0, confirming: false, queue: [], saving: false, answers: {}, solutions: {}, times: {}, stream: null,
+    photoAt: {}, photoTimers: [], photoCount: 0, photosTaken: 0, camera: false, wakeLock: null, timer: null,
+    awayStart: null, lastSwitch: -1e9, pendingStrike: null, pendingHiddenAt: 0, unloading: false, title: '', kind: 'Quiz', showScore: false
+  };
+  const PREVIEW_NAME = 'TEACHER PREVIEW';
+  const noun = () => (Q.kind === 'Exam' ? 'exam' : 'quiz');
+
+  function fmtPH(ms) {
+    return new Date(ms).toLocaleString('en-US', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function fmtTime(ms) {
+    return new Date(ms).toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+  }
+  function li(html) { const el = document.createElement('li'); el.textContent = html; return el; }
+
+  async function loadQuiz(key) {
+    Q.key = key;
+    let r;
+    try { r = await api('quizInfo', { quizKey: key }); }
+    catch (e) { return showError('Quiz', e.message); }
+    if (!r || !r.ok) return showError('Quiz', (r && r.error) || 'Something went wrong. Please try again.');
+    Q.info = r; Q.camera = Boolean(r.camera); Q.kind = r.kind; Q.title = r.title;
+    const now = r.serverNowMs;
+    $('qSchool').textContent = r.school;
+    $('qTitle').textContent = r.title;
+    $('qClass').textContent = r.subject + ' — ' + r.section + ' · ' + r.term + ' ' + (r.kind === 'Exam' ? 'major exam' : 'quiz') +
+      ' · ' + r.itemCount + ' items · Teacher: ' + r.teacher;
+    const w = $('qWindow');
+    if (now < r.openMs) { w.className = 'alert alert-err'; w.textContent = 'NOT OPEN YET — it opens ' + fmtPH(r.openMs) + ' (PH time). Refresh this page at that time.'; }
+    else if (now >= r.closeMs) { w.className = 'alert alert-err'; w.textContent = 'CLOSED — this ' + noun() + ' ended ' + fmtPH(r.closeMs) + '.'; }
+    else { w.className = 'alert alert-ok'; w.textContent = 'OPEN NOW — it closes at ' + fmtTime(r.closeMs) + ' (PH time).'; }
+    if (r.instructions) { $('qInstructions').textContent = r.instructions; $('qInstructions').classList.remove('hidden'); }
+
+    const rules = $('qRules');
+    rules.appendChild(li((r.timeLimitMin ? 'Time: ' + r.timeLimitMin + ' minutes once you start, but it always ends at ' + fmtTime(r.closeMs) + '.' : 'Time: it ends at ' + fmtTime(r.closeMs) + '.') + ' Starting late gives no extra time.'));
+    rules.appendChild(li('One question at a time. Once you lock an answer it is final — you cannot go back.'));
+    rules.appendChild(li(r.maxSwitches ? 'Do NOT switch tabs or apps, or lock your screen. After ' + r.maxSwitches + ' switches your ' + noun() + ' ends and is submitted automatically.' : 'Leaving this screen (switching tabs or apps) is recorded.'));
+    if (r.camera) rules.appendChild(li('Your camera must stay on. Photos of you are taken at random times.'));
+    rules.appendChild(li('Copy and paste are turned off.'));
+    rules.appendChild(li('Use Chrome or Safari (not inside Messenger). Turn on Do Not Disturb so notifications do not pull you away.'));
+    rules.appendChild(li('Use one device only. Opening it on another device ends the session on the first one.'));
+    $('qPledgeText').textContent = 'I will follow these rules, and I understand that locked answers are final.';
+
+    r.names.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('qName').appendChild(o); });
+    if (r.camera) $('qCamBox').classList.remove('hidden');
+    $('qStart').textContent = 'Start ' + noun();
+    show('viewQuizLogin');
+  }
+
+  $('qPreviewLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    const sel = $('qName');
+    if (![].some.call(sel.options, o => o.value === PREVIEW_NAME)) {
+      const o = document.createElement('option'); o.value = PREVIEW_NAME; o.textContent = 'TEACHER PREVIEW (not recorded)';
+      sel.appendChild(o);
+    }
+    sel.value = PREVIEW_NAME;
+    $('qCode').placeholder = 'Teacher preview code';
+  });
+
+  // ---------- Camera ----------
+  function camErrorText(err) {
+    const name = (err && err.name) || 'Error';
+    if (name === 'NotAllowedError' || name === 'SecurityError') return 'The camera is blocked. Tap the 🔒 or ⓘ icon (Chrome) or “aA” (Safari) next to the web address, allow the Camera, then reload this page. [' + name + ']';
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera was found on this device. Please use a phone or a computer with a camera. [' + name + ']';
+    if (name === 'NotReadableError' || name === 'AbortError') return 'The camera is being used by another app (like Zoom or Messenger). Close it and try again. [' + name + ']';
+    return 'Could not open the camera. Try again, or use another device. [' + name + ']';
+  }
+  function streamLive() {
+    return Boolean(Q.stream && Q.stream.getVideoTracks().some(t => t.readyState === 'live'));
+  }
+  async function openQuizCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const e = new Error('nomedia'); e.name = 'NoMedia'; throw e;
+    }
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    Q.stream = s;
+    s.getVideoTracks().forEach(t => t.addEventListener('ended', onCamEnded));
+    return s;
+  }
+  $('qCamBtn').addEventListener('click', async () => {
+    const msg = $('qCamMsg');
+    msg.classList.add('hidden');
+    $('qCamBtn').textContent = 'Opening camera… tap “Allow” if asked';
+    try {
+      const s = await openQuizCamera();
+      const v = $('loginCam');
+      v.srcObject = s; v.classList.remove('hidden');
+      try { await v.play(); } catch (e) {}
+      $('qCamBtn').textContent = '✓ Camera is on';
+    } catch (err) {
+      $('qCamBtn').textContent = '📷 Turn on camera';
+      msg.textContent = err.name === 'NoMedia' ? 'This browser cannot use the camera. Open this link in Chrome or Safari.' : camErrorText(err);
+      msg.classList.remove('hidden');
+    }
+  });
+  function onCamEnded() {
+    if (!Q.active) return;
+    Q.camOff++;
+    $('camMini').classList.add('off');
+    showBanner('Your camera turned off. Tap here to turn it back on.', true);
+    enqueue({});
+  }
+  async function restartCamera() {
+    try {
+      const s = await openQuizCamera();
+      const m = $('camMini'); m.srcObject = s; m.classList.remove('off');
+      try { await m.play(); } catch (e) {}
+      $('examBanner').classList.add('hidden');
+    } catch (err) {
+      showBanner(camErrorText(err), false);
+    }
+  }
+  function showBanner(text, cameraFix) {
+    const b = $('examBanner');
+    b.textContent = text;
+    b.onclick = cameraFix ? restartCamera : null;
+    b.style.cursor = cameraFix ? 'pointer' : 'default';
+    b.classList.remove('hidden');
+  }
+
+  function photoSource() {
+    const m = $('camMini');
+    if (m.videoWidth) return m;
+    const l = $('loginCam');
+    return l.videoWidth ? l : null;
+  }
+  function takePhoto(kind, tries) {
+    if (!Q.camera || !Q.active || Q.preview) return;
+    const v = photoSource();
+    if (!streamLive() || !v) {
+      if ((tries || 0) < 3) { Q.photoTimers.push(setTimeout(() => takePhoto(kind, (tries || 0) + 1), 1500)); return; }
+      Q.camOff++; enqueue({}); return;
+    }
+    const w = 480;
+    const hgt = Math.round(v.videoHeight * (w / v.videoWidth));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = hgt;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(v, 0, 0, w, hgt);
+    // brightness check (to catch a covered camera)
+    const sm = document.createElement('canvas'); sm.width = 32; sm.height = 24;
+    const sctx = sm.getContext('2d'); sctx.drawImage(v, 0, 0, 32, 24);
+    const px = sctx.getImageData(0, 0, 32, 24).data;
+    let sum = 0;
+    for (let i = 0; i < px.length; i += 4) sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    const brightness = Math.round(sum / (px.length / 4));
+    const payload = { quizKey: Q.key, token: Q.token, photo: c.toDataURL('image/jpeg', 0.6), kind: kind, brightness: brightness };
+    api('quizPhoto', payload).catch(() => setTimeout(() => api('quizPhoto', payload).catch(() => {}), 5000));
+  }
+  function planPhotos(startIdx, isResume) {
+    Q.photoAt = {};
+    if (!Q.camera || Q.preview) return;
+    let n = isResume ? Math.max(0, Q.photoCount - Math.max(0, Q.photosTaken - 1)) : Q.photoCount;
+    const pool = [];
+    for (let i = startIdx + 1; i < Q.items.length; i++) pool.push(i);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    pool.slice(0, n).forEach(i => { Q.photoAt[i] = true; });
+  }
+
+  // ---------- Start ----------
+  $('qStart').addEventListener('click', async () => {
+    const err = $('qLoginErr');
+    err.classList.add('hidden');
+    const fail = (m) => { err.textContent = m; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    const name = $('qName').value;
+    const code = $('qCode').value.trim();
+    if (!name) return fail('Please choose your name.');
+    if (!code) return fail('Please type your access code.');
+    if (Q.camera && !streamLive()) return fail('Please turn on your camera first (Camera check above).');
+    if (!$('qPledge').checked) return fail('Please tick the box to agree to the rules.');
+    const btn = $('qStart');
+    btn.disabled = true; btn.textContent = 'Starting…';
+    enableWakeLock();
+    let r;
+    try { r = await api('quizStart', { quizKey: Q.key, name: name, code: code }); }
+    catch (e) { btn.disabled = false; btn.textContent = 'Start ' + noun(); return fail(e.message); }
+    if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'Start ' + noun(); return fail((r && r.error) || 'Could not start. Please try again.'); }
+    launchExam(r);
+  });
+
+  function launchExam(r) {
+    Q.token = r.token; Q.name = r.name; Q.preview = r.preview; Q.items = r.items; Q.idx = r.idx || 0;
+    Q.endMs = r.endMs; Q.initialRemain = Math.max(0, r.endMs - r.serverNowMs); Q.perfStart = performance.now();
+    Q.max = r.maxSwitches || 0; Q.tab = r.tab || 0; Q.away = r.away || 0; Q.paste = r.paste || 0; Q.camOff = r.camOff || 0;
+    Q.photoCount = r.photoCount || 0; Q.photosTaken = r.photosTaken || 0; Q.showScore = r.showScore; Q.camera = Boolean(r.camera);
+    Q.active = true;
+    $('barName').textContent = Q.name;
+    if (Q.preview) { const t = document.createElement('span'); t.className = 'preview-tag'; t.textContent = 'PREVIEW'; $('barName').prepend(t, ' '); }
+    $('quizBar').classList.remove('hidden');
+    show('viewExam');
+    if (Q.camera && Q.stream) {
+      const m = $('camMini');
+      m.srcObject = Q.stream; m.classList.remove('hidden');
+      m.play().catch(() => {});
+    }
+    history.pushState(null, '', location.href);
+    window.addEventListener('popstate', () => { if (Q.active) history.pushState(null, '', location.href); });
+    window.addEventListener('resize', () => { if (Q.active && Q.items[Q.idx]) drawCanvas(Q.items[Q.idx].q); });
+    updateStrike();
+    attachAntiCheat();
+    startCountdown();
+    const resumed = Q.idx > 0 || Q.photosTaken > 0;
+    planPhotos(Q.idx, resumed);
+    if (Q.camera) takePhoto(resumed ? 'resume' : 'start');
+    if (resumed) showBanner('Welcome back. Your saved answers were kept, and this reload was recorded.', false);
+    renderItem();
+  }
+
+  // ---------- Question view ----------
+  function renderItem() {
+    if (Q.idx >= Q.items.length) return submit('MANUAL_SUBMIT');
+    const it = Q.items[Q.idx];
+    const n = Q.idx + 1, total = Q.items.length;
+    Q.selected = ''; Q.multi = []; Q.confirming = false; Q.openedAt = performance.now();
+    $('partBadge').textContent = it.part;
+    $('qCounter').textContent = 'Question ' + n + ' of ' + total;
+    $('partHint').textContent = it.hint + (it.points !== 1 ? ' (' + it.points + ' points)' : '');
+    $('barProgress').style.width = ((n - 1) / total * 100) + '%';
+    $('itemError').classList.add('hidden');
+    $('confirmHint').classList.add('hidden');
+    const btn = $('btnLock');
+    btn.disabled = false; btn.className = 'btn';
+    btn.textContent = n === total ? 'Lock final answer & submit' : 'Lock answer & next →';
+    drawCanvas(it.q);
+    buildControls(it);
+    window.scrollTo(0, 0);
+    if (Q.photoAt[Q.idx]) {
+      delete Q.photoAt[Q.idx];
+      Q.photoTimers.push(setTimeout(() => takePhoto('random'), 2000 + Math.random() * 10000));
+    }
+  }
+
+  function drawCanvas(text) {
+    const canvas = $('qCanvas');
+    const ctx = canvas.getContext('2d');
+    const cw = Math.max(260, canvas.parentElement.clientWidth - 14);
+    const dpr = window.devicePixelRatio || 1;
+    const fs = cw < 460 ? 15 : 17;
+    const lh = Math.round(fs * 1.48);
+    const padX = 14, padY = 18;
+    const maxW = cw - padX * 2;
+    const font = '600 ' + fs + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = font;
+    const lines = [];
+    String(text).split('\n').forEach(p => {
+      if (p.trim() === '') { lines.push(''); return; }
+      let cur = '';
+      p.split(' ').forEach(w => {
+        // break very long words
+        while (ctx.measureText(w).width > maxW && w.length > 1) {
+          let k = w.length;
+          while (k > 1 && ctx.measureText(w.slice(0, k)).width > maxW) k--;
+          if (cur) { lines.push(cur); cur = ''; }
+          lines.push(w.slice(0, k)); w = w.slice(k);
+        }
+        const test = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
+      });
+      if (cur) lines.push(cur);
+    });
+    const th = Math.max(92, padY * 2 + lines.length * lh);
+    canvas.width = cw * dpr; canvas.height = th * dpr;
+    canvas.style.width = cw + 'px'; canvas.style.height = th + 'px';
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#fcfdff'; ctx.fillRect(0, 0, cw, th);
+    ctx.save();
+    ctx.font = '700 12px sans-serif';
+    ctx.fillStyle = 'rgba(26, 77, 143, 0.08)';
+    ctx.rotate(-0.22);
+    const wm = Q.name + '  •  ' + Q.title + '  •  ';
+    for (let y = -40; y < th + 160; y += 44) for (let x = -120; x < cw + 160; x += 300) ctx.fillText(wm, x, y);
+    ctx.restore();
+    ctx.font = font; ctx.fillStyle = '#0f172a';
+    lines.forEach((ln, i) => ctx.fillText(ln, padX, padY + fs + i * lh));
+  }
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+  function buildControls(it) {
+    const area = $('answerArea');
+    area.innerHTML = '';
+    const changed = () => { $('itemError').classList.add('hidden'); resetConfirm(); };
+    if (it.type === 'MC' || it.type === 'TF' || it.type === 'MATCH') {
+      const wrap = el('div', (it.type === 'TF' ? 'tf-grid ' : '') + 'no-select');
+      it.options.forEach(opt => {
+        const lbl = el('label', 'opt-card');
+        const inp = document.createElement('input');
+        inp.type = 'radio'; inp.name = 'choice'; inp.value = opt;
+        inp.addEventListener('change', () => {
+          Q.selected = opt;
+          wrap.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
+          lbl.classList.add('selected'); changed();
+        });
+        lbl.appendChild(inp); lbl.appendChild(el('span', '', opt));
+        wrap.appendChild(lbl);
+      });
+      area.appendChild(wrap);
+    } else if (it.type === 'MS') {
+      const wrap = el('div', 'no-select');
+      it.options.forEach(opt => {
+        const lbl = el('label', 'opt-card');
+        const inp = document.createElement('input');
+        inp.type = 'checkbox'; inp.value = opt;
+        inp.addEventListener('change', () => {
+          Q.multi = [].filter.call(wrap.querySelectorAll('input'), i => i.checked).map(i => i.value);
+          lbl.classList.toggle('selected', inp.checked); changed();
+        });
+        lbl.appendChild(inp); lbl.appendChild(el('span', '', opt));
+        wrap.appendChild(lbl);
+      });
+      area.appendChild(wrap);
+    } else {
+      const label = el('label', 'lbl', it.type === 'NUM' ? 'Final answer (you may include the unit):' : (it.type === 'ESSAY' ? 'Your answer:' : 'Your answer:'));
+      area.appendChild(label);
+      let inp;
+      if (it.type === 'ESSAY') { inp = el('textarea', 'answer'); inp.rows = 7; }
+      else { inp = document.createElement('input'); inp.type = 'text'; if (it.type === 'NUM') inp.setAttribute('inputmode', 'decimal'); }
+      inp.id = 'ansInput'; inp.autocomplete = 'off'; inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false;
+      inp.addEventListener('input', changed);
+      area.appendChild(inp);
+    }
+    if (it.askSolution) {
+      area.appendChild(el('label', 'lbl', 'Brief solution (required — show your steps):'));
+      const ta = el('textarea', 'answer'); ta.id = 'solInput'; ta.rows = 3;
+      ta.placeholder = 'e.g., CC = 20% × 50 = 10; EOQ = √(2 × 2000 × 100 ÷ 10) = 200';
+      ta.addEventListener('input', changed);
+      area.appendChild(ta);
+    }
+  }
+
+  function currentAnswer(it) {
+    if (it.type === 'MS') return Q.multi.slice();
+    if (it.type === 'IDENT' || it.type === 'NUM' || it.type === 'ESSAY') { const i = $('ansInput'); return i ? i.value.trim() : ''; }
+    return Q.selected;
+  }
+  function itemError(msg) {
+    const e = $('itemError'); e.textContent = msg; e.classList.remove('hidden');
+    e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function resetConfirm() {
+    if (!Q.confirming) return;
+    Q.confirming = false;
+    $('confirmHint').classList.add('hidden');
+    $('btnLock').className = 'btn';
+    $('btnLock').textContent = 'Lock final answer & submit';
+  }
+
+  $('btnLock').addEventListener('click', () => {
+    if (Q.retryReason) { const r = Q.retryReason; Q.retryReason = ''; return submit(r); }
+    if (!Q.active) return;
+    const it = Q.items[Q.idx];
+    const a = currentAnswer(it);
+    if (!a || (Array.isArray(a) && !a.length)) return itemError('Please answer before locking this question.');
+    if (it.type === 'NUM' && !/\d/.test(a)) return itemError('Please type a number.');
+    let sol = '';
+    if (it.askSolution) {
+      sol = ($('solInput').value || '').trim();
+      if (sol.length < 4) return itemError('Please type your brief solution before locking.');
+    }
+    const last = Q.idx === Q.items.length - 1;
+    if (last && !Q.confirming) {
+      Q.confirming = true;
+      $('confirmHint').textContent = 'Ready to finish? Tap the green button again to lock this answer and submit your ' + noun() + '.';
+      $('confirmHint').classList.remove('hidden');
+      $('btnLock').className = 'btn btn-confirm';
+      $('btnLock').textContent = '✓ Tap again to submit';
+      $('btnLock').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    commit(it, a, sol);
+    Q.idx++;
+    if (Q.idx >= Q.items.length) submit('MANUAL_SUBMIT'); else renderItem();
+  });
+
+  function commit(it, a, sol) {
+    const secs = Math.max(1, Math.round((performance.now() - Q.openedAt) / 1000));
+    Q.answers[it.qid] = a;
+    Q.times[it.qid] = secs;
+    if (sol) Q.solutions[it.qid] = sol;
+    enqueue({ qid: it.qid, answer: a, solution: sol, secs: secs, idx: Q.idx + 1 });
+  }
+
+  function captureCurrentWork() {
+    const it = Q.items[Q.idx];
+    if (!it || Q.answers[it.qid] !== undefined) return;
+    const a = currentAnswer(it);
+    if (!a || (Array.isArray(a) && !a.length)) return;
+    Q.answers[it.qid] = a;
+    Q.times[it.qid] = Math.max(1, Math.round((performance.now() - Q.openedAt) / 1000));
+    const s = $('solInput');
+    if (s && s.value.trim()) Q.solutions[it.qid] = s.value.trim();
+  }
+
+  // ---------- Saving (with automatic retry) ----------
+  function setSave(state) {
+    const b = $('barSave');
+    b.className = 'pill pill-save' + (state === 'retry' ? ' retry' : '');
+    b.textContent = state === 'saving' ? 'Saving…' : (state === 'retry' ? 'Offline — retrying' : 'Saved ✓');
+  }
+  function enqueue(item) {
+    Q.queue.push(Object.assign({ tab: Q.tab, away: Q.away, paste: Q.paste, camOff: Q.camOff }, item));
+    pump();
+  }
+  async function pump() {
+    if (Q.saving || !Q.queue.length || !Q.token) return;
+    Q.saving = true;
+    setSave('saving');
+    const item = Q.queue[0];
+    let r;
+    try {
+      r = await api('quizSave', Object.assign({ quizKey: Q.key, token: Q.token }, item));
+      if (r && r.busy) throw new Error('busy');
+    } catch (e) {
+      Q.saving = false; setSave('retry');
+      setTimeout(pump, 3000 + Math.random() * 2000);
+      return;
+    }
+    Q.saving = false;
+    if (r && r.kicked) return kickOut(r.error);
+    Q.queue.shift();
+    setSave(Q.queue.length ? 'saving' : 'saved');
+    pump();
+  }
+  function flushQueue(ms) {
+    return new Promise(resolve => {
+      const t0 = Date.now();
+      (function wait() {
+        if (!Q.queue.length && !Q.saving) return resolve(true);
+        if (Date.now() - t0 > ms) return resolve(false);
+        setTimeout(wait, 300);
+      })();
+    });
+  }
+
+  // ---------- Anti-cheat ----------
+  let antiCheatOn = false;
+  function attachAntiCheat() {
+    if (antiCheatOn) return;
+    antiCheatOn = true;
+    document.addEventListener('contextmenu', e => { if (Q.active) e.preventDefault(); });
+    ['copy', 'cut'].forEach(evt => document.addEventListener(evt, e => { if (Q.active) e.preventDefault(); }));
+    document.addEventListener('paste', e => {
+      if (!Q.active) return;
+      e.preventDefault();
+      Q.paste++;
+      showBanner('Copy and paste are turned off. Paste attempt #' + Q.paste + ' was recorded.', false);
+      enqueue({});
+    });
+    document.addEventListener('keydown', e => {
+      if (!Q.active) return;
+      const k = String(e.key || '').toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'p', 's'].indexOf(k) !== -1) e.preventDefault();
+      if (e.key === 'F12') e.preventDefault();
+    });
+    const markUnloading = () => {
+      Q.unloading = true;
+      if (Q.pendingStrike) { clearTimeout(Q.pendingStrike); Q.pendingStrike = null; }
+    };
+    window.addEventListener('beforeunload', markUnloading);
+    window.addEventListener('pagehide', markUnloading);
+    document.addEventListener('visibilitychange', () => {
+      if (!Q.active || Q.unloading) return;
+      if (document.hidden) {
+        Q.pendingHiddenAt = performance.now();
+        if (Q.pendingStrike) clearTimeout(Q.pendingStrike);
+        Q.pendingStrike = setTimeout(() => {
+          Q.pendingStrike = null;
+          if (Q.active && !Q.unloading && document.hidden) recordSwitch(Q.pendingHiddenAt);
+        }, 600);
+      } else {
+        if (Q.pendingStrike) {
+          clearTimeout(Q.pendingStrike); Q.pendingStrike = null;
+          if (Q.pendingHiddenAt && performance.now() - Q.pendingHiddenAt >= 1000) recordSwitch(Q.pendingHiddenAt);
+        }
+        Q.pendingHiddenAt = 0;
+        recordReturn();
+        enableWakeLock();
+        if (Q.camera && !streamLive()) onCamEnded();
+      }
+    });
+    window.addEventListener('focus', () => { if (Q.active) enableWakeLock(); });
+  }
+  function recordSwitch(hiddenAt) {
+    const now = performance.now();
+    if (now - Q.lastSwitch < 2000) return;
+    Q.lastSwitch = now;
+    Q.tab++;
+    if (!Q.awayStart) Q.awayStart = hiddenAt || now;
+    updateStrike();
+    enqueue({});
+    if (Q.max && Q.tab >= Q.max) {
+      showBanner(Q.max + ' TAB SWITCHES REACHED — YOUR ' + noun().toUpperCase() + ' HAS ENDED AND IS BEING SUBMITTED.', false);
+      submit('TERMINATED_TAB_SWITCHES');
+    } else {
+      const left = Q.max ? Q.max - Q.tab : 0;
+      showBanner('WARNING: you left the ' + noun() + ' screen (switch #' + Q.tab + ').' +
+        (Q.max ? (left === 1 ? ' ONE MORE SWITCH WILL END YOUR ' + noun().toUpperCase() + '.' : ' ' + left + ' switches left before it ends.') : ' This was recorded.'), false);
+    }
+  }
+  function recordReturn() {
+    if (Q.awayStart) {
+      Q.away += Math.max(0, Math.round((performance.now() - Q.awayStart) / 1000));
+      Q.awayStart = null;
+      enqueue({});
+    }
+  }
+  function updateStrike() {
+    const b = $('barStrike');
+    b.textContent = 'Switches: ' + Q.tab + (Q.max ? ' / ' + Q.max : '');
+    b.className = 'pill pill-strike' + (Q.tab > 0 ? ' s' + Math.min(Q.tab, 4) : '');
+  }
+
+  async function enableWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    try {
+      if (Q.wakeLock) { try { await Q.wakeLock.release(); } catch (e) {} }
+      Q.wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }
+
+  // ---------- Timer ----------
+  function startCountdown() {
+    const t = $('barTimer');
+    function tick() {
+      const remain = Math.max(0, Q.initialRemain - (performance.now() - Q.perfStart));
+      const sec = Math.ceil(remain / 1000);
+      const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = sec % 60;
+      t.textContent = (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
+      if (sec <= 300) t.classList.add('urgent');
+      if (remain <= 0 && !Q.submitting) { clearInterval(Q.timer); submit('TIME_EXPIRED'); }
+    }
+    tick();
+    Q.timer = setInterval(tick, 1000);
+  }
+
+  // ---------- Submit ----------
+  function stopAll() {
+    Q.active = false;
+    clearInterval(Q.timer);
+    Q.photoTimers.forEach(clearTimeout);
+    Q.photoTimers = [];
+    if (Q.stream) Q.stream.getTracks().forEach(t => t.stop());
+    if (Q.wakeLock) { try { Q.wakeLock.release(); } catch (e) {} Q.wakeLock = null; }
+  }
+  function kickOut(msg) {
+    stopAll();
+    $('quizBar').classList.add('hidden');
+    showError('Session moved', msg || 'This ' + noun() + ' was opened on another device.');
+  }
+  async function submit(reason) {
+    if (Q.submitting) return;
+    Q.submitting = true;
+    Q.active = false;
+    clearInterval(Q.timer);
+    Q.photoTimers.forEach(clearTimeout);
+    recordReturn();
+    captureCurrentWork();
+    const btn = $('btnLock');
+    btn.disabled = true; btn.className = 'btn';
+    btn.textContent = reason.indexOf('TERMINATED') !== -1 ? 'Ending — saving your locked answers…' : 'Submitting… please wait';
+    await flushQueue(15000);
+    let r;
+    try {
+      r = await api('quizSubmit', { quizKey: Q.key, token: Q.token, reason: reason, answers: Q.answers, solutions: Q.solutions,
+        times: Q.times, tab: Q.tab, away: Q.away, paste: Q.paste, camOff: Q.camOff });
+    } catch (e) { r = { ok: false, error: e.message }; }
+    if (!r || !r.ok) {
+      if (r && r.kicked) return kickOut(r.error);
+      Q.submitting = false;
+      Q.retryReason = reason;
+      btn.disabled = false;
+      btn.textContent = 'Retry submit';
+      itemError('Could not submit yet: ' + ((r && r.error) || 'connection problem') + ' Your locked answers are saved. Tap “Retry submit”.');
+      return;
+    }
+    stopAll();
+    $('quizBar').classList.add('hidden');
+    const terminated = reason.indexOf('TERMINATED') !== -1;
+    $('doneIcon').textContent = terminated ? '⛔' : '✅';
+    $('qDoneTitle').textContent = terminated ? noun()[0].toUpperCase() + noun().slice(1) + ' ended (too many tab switches)'
+      : (reason === 'TIME_EXPIRED' ? 'Time is up — submitted automatically' : (Q.preview ? 'Preview finished (not recorded)' : 'Submitted successfully'));
+    $('qDoneDesc').textContent = r.answered + ' answer(s) were recorded.';
+    $('qDoneRef').textContent = 'Reference ID: ' + (r.refId || '');
+    $('qDoneRef').className = 'receipt-code' + (terminated ? ' bad' : '');
+    if (r.score !== undefined) {
+      $('qDoneScore').textContent = 'Score: ' + r.score + ' / ' + r.max + ' (' + r.percent + '%)';
+      $('qDoneScore').classList.remove('hidden');
+    }
+    $('qDoneMeta').textContent = Q.name + ' · ' + (r.submittedAt || '');
+    show('viewQuizDone');
+  }
+
+  start(); // runs after everything above is defined
 </script>
 </body>
 </html>
