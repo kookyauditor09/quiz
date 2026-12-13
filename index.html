@@ -229,7 +229,8 @@
       </div>
 
       <div id="upWork" class="hidden">
-        <div class="step">Your submissions</div>
+        <div id="upGroup" class="alert alert-info hidden"></div>
+        <div class="step" id="upMineTitle">Your submissions</div>
         <div id="upMine" class="hint"></div>
         <div class="step">Upload files</div>
         <p class="hint" id="upTypes" style="margin-top:0"></p>
@@ -346,7 +347,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 3 — v3.0';
+  const SITE_VERSION = 'Stage 3 — v3.1';
   const API = String(window.QUIZHUB_API || '').trim();
   const R = { info: null, photo: '', regCode: '' };
   const $ = (id) => document.getElementById(id);
@@ -1727,7 +1728,7 @@
     const box = $('upMine');
     box.innerHTML = '';
     if (!files.length) { box.textContent = 'Nothing submitted yet.'; return; }
-    files.forEach(f => box.appendChild(el('div', '', '✓ ' + f.name + ' — ' + f.time.slice(0, 16) + (f.late ? ' (LATE)' : ''))));
+    files.forEach(f => box.appendChild(el('div', '', '✓ ' + f.name + ' — ' + f.time.slice(0, 16) + (f.late ? ' (LATE)' : '') + (U.group && f.by ? ' — by ' + f.by : ''))));
   }
   $('upContinue').addEventListener('click', async () => {
     const err = $('upLoginErr'); err.classList.add('hidden');
@@ -1738,7 +1739,15 @@
     try { r = await api('outputMine', { uploadKey: U.key, name: name, code: code }); } catch (e) { r = { ok: false, error: e.message }; }
     b.disabled = false; b.textContent = 'Continue';
     if (!r.ok) { err.textContent = r.error; err.classList.remove('hidden'); return; }
-    U.name = name; U.code = code;
+    U.name = name; U.code = code; U.group = r.group || null;
+    if (r.groupWork) {
+      const gbox = $('upGroup');
+      gbox.textContent = r.group
+        ? 'Group output — you are submitting for ' + r.group.name + ' (' + r.group.members.join('; ') + '). One member submitting is enough; everyone in the group can see the files below.'
+        : 'This is a group output, but you are not in a group yet. Your files will count for you only — message your teacher if you belong to a group.';
+      gbox.classList.remove('hidden');
+      $('upMineTitle').textContent = r.group ? 'Your group’s submissions' : 'Your submissions';
+    }
     $('upLogin').classList.add('hidden');
     $('upWork').classList.remove('hidden');
     showMine(r.files);
