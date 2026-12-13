@@ -373,7 +373,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 5 — v5.0';
+  const SITE_VERSION = 'Stage 6 — v6.0';
   // One student site can serve many teachers: each link names its teacher's Quiz Hub (s = deployment id).
   function apiFromLink() {
     if (window.QUIZHUB_IGNORE_LINK_API) return '';
@@ -736,7 +736,7 @@
       ' · ' + r.itemCount + ' items · Teacher: ' + r.teacher;
     const w = $('qWindow');
     if (now < r.openMs) { w.className = 'alert alert-err'; w.textContent = 'NOT OPEN YET — it opens ' + fmtPH(r.openMs) + ' (PH time). Refresh this page at that time.'; }
-    else if (now >= r.closeMs) { w.className = 'alert alert-err'; w.textContent = 'CLOSED — this ' + noun() + ' ended ' + fmtPH(r.closeMs) + '.'; }
+    else if (now >= r.closeMs) { w.className = 'alert alert-err'; w.textContent = 'CLOSED — this ' + noun() + ' ended ' + fmtPH(r.closeMs) + '.' + (r.hasMakeups ? ' If your teacher gave you a make-up, you can still log in below.' : ''); }
     else { w.className = 'alert alert-ok'; w.textContent = 'OPEN NOW — it closes at ' + fmtTime(r.closeMs) + ' (PH time).'; }
     if (r.instructions) { $('qInstructions').textContent = r.instructions; $('qInstructions').classList.remove('hidden'); }
 
@@ -1881,7 +1881,15 @@
     $('upLogin').classList.add('hidden');
     $('upWork').classList.remove('hidden');
     showMine(r.files);
-    if (U.info.closed) { $('upFiles').disabled = true; $('upSendLink').disabled = true; }
+    const d = r.due || {};
+    if (d.extended) {
+      const due = $('upDue');
+      if (d.closed) { due.className = 'alert alert-err'; due.textContent = 'CLOSED — your extended deadline was ' + fmtPH(d.dueMs) + '. Message your teacher.'; }
+      else if (d.late) { due.className = 'alert alert-warn'; due.textContent = 'Your extended deadline was ' + fmtPH(d.dueMs) + '. You can still submit, but it will be marked LATE.'; }
+      else { due.className = 'alert alert-ok'; due.textContent = 'Your teacher extended your deadline to ' + fmtPH(d.dueMs) + ' (PH time).'; }
+    }
+    const closedForMe = r.due ? r.due.closed : U.info.closed;
+    $('upFiles').disabled = closedForMe; $('upSendLink').disabled = closedForMe;
   });
   $('upFiles').addEventListener('change', (e) => {
     U.files = [].slice.call(e.target.files || []);
