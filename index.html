@@ -211,6 +211,39 @@
       <button id="btnSubmit" class="btn" type="button">Submit registration</button>
     </div>
 
+    <!-- OUTPUT UPLOAD -->
+    <div id="viewUpload" class="card hidden">
+      <div id="upSchool" class="school-tag"></div>
+      <h1 id="upTitle">Submit your work</h1>
+      <p class="sub" id="upClass"></p>
+      <div id="upDue" class="alert alert-info"></div>
+      <div id="upInstr" class="alert alert-info hidden" style="white-space:pre-wrap"></div>
+
+      <div id="upLogin">
+        <label class="lbl" for="upName">Your name</label>
+        <select id="upName"><option value="">— Choose your name —</option></select>
+        <label class="lbl" for="upCode">Your access code (from your registration email)</label>
+        <input type="text" id="upCode" placeholder="ABC-123" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <div id="upLoginErr" class="alert alert-err hidden"></div>
+        <button id="upContinue" class="btn" type="button">Continue</button>
+      </div>
+
+      <div id="upWork" class="hidden">
+        <div class="step">Your submissions</div>
+        <div id="upMine" class="hint"></div>
+        <div class="step">Upload files</div>
+        <p class="hint" id="upTypes" style="margin-top:0"></p>
+        <label class="cam-btn" style="display:block">📎 Choose files<input type="file" id="upFiles" multiple style="display:none"></label>
+        <div id="upChosen" class="hint"></div>
+        <button id="upSend" class="btn hidden" type="button">Upload</button>
+        <div class="step">Or submit a link</div>
+        <p class="hint" style="margin-top:0">For big files or videos: upload to Google Drive, set sharing to “Anyone with the link”, then paste the link here.</p>
+        <input type="text" id="upLink" placeholder="https://drive.google.com/…">
+        <button id="upSendLink" class="btn btn-light" type="button">Submit link</button>
+        <div id="upMsg" class="alert hidden"></div>
+      </div>
+    </div>
+
     <!-- DONE -->
     <div id="viewDone" class="card center hidden">
       <div class="big">✅</div>
@@ -313,14 +346,14 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 2.5 — v2.5';
+  const SITE_VERSION = 'Stage 3 — v3.0';
   const API = String(window.QUIZHUB_API || '').trim();
   const R = { info: null, photo: '', regCode: '' };
   const $ = (id) => document.getElementById(id);
 
   // ---------------- Helpers ----------------
   function show(id) {
-    ['viewLoading', 'viewError', 'viewHome', 'viewForm', 'viewDone', 'viewQuizLogin', 'viewExam', 'viewQuizDone'].forEach(v => $(v).classList.add('hidden'));
+    ['viewLoading', 'viewError', 'viewHome', 'viewForm', 'viewDone', 'viewQuizLogin', 'viewExam', 'viewQuizDone', 'viewUpload'].forEach(v => $(v).classList.add('hidden'));
     $(id).classList.remove('hidden');
     $('mainBox').classList.toggle('hidden', !$('mainBox').contains($(id)));
     window.scrollTo(0, 0);
@@ -379,6 +412,8 @@
 
     if (R.regCode) return loadRegistration();
     if (quizKey) return loadQuiz(quizKey);
+    const upKey = (params.get('up') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    if (upKey) return loadUpload(upKey);
 
     try {
       const r = await api('ping');
@@ -1661,6 +1696,107 @@
     $('qDoneMeta').textContent = Q.name + ' · ' + (r.submittedAt || '');
     show('viewQuizDone');
   }
+
+  // =====================================================================
+  // OUTPUT UPLOADS
+  // =====================================================================
+  const U = { key: '', info: null, name: '', code: '', files: [] };
+  async function loadUpload(key) {
+    U.key = key;
+    let r;
+    try { r = await api('outputInfo', { uploadKey: key }); } catch (e) { return showError('Submit your work', e.message); }
+    if (!r || !r.ok) return showError('Submit your work', (r && r.error) || 'Something went wrong.');
+    U.info = r;
+    $('upSchool').textContent = r.school;
+    $('upTitle').textContent = r.title;
+    $('upClass').textContent = r.subject + ' — ' + r.section + ' · ' + r.term + ' · Teacher: ' + r.teacher;
+    const due = $('upDue');
+    if (!r.dueMs) { due.textContent = 'No deadline.'; }
+    else if (r.closed) { due.className = 'alert alert-err'; due.textContent = 'CLOSED — the deadline was ' + fmtPH(r.dueMs) + ' and late work is not accepted. Message your teacher.'; }
+    else if (r.late) { due.className = 'alert alert-warn'; due.textContent = 'The deadline was ' + fmtPH(r.dueMs) + '. You can still submit, but it will be marked LATE.'; }
+    else { due.className = 'alert alert-ok'; due.textContent = 'Due ' + fmtPH(r.dueMs) + ' (PH time).'; }
+    if (r.instructions) { $('upInstr').textContent = r.instructions; $('upInstr').classList.remove('hidden'); }
+    r.names.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('upName').appendChild(o); });
+    $('upTypes').textContent = 'Up to ' + r.maxMB + ' MB per file. Allowed: ' + r.types.join(', ') + '.';
+    show('viewUpload');
+  }
+  function upMsg(text, kind) {
+    const m = $('upMsg'); m.textContent = text; m.className = 'alert alert-' + (kind || 'info'); m.classList.remove('hidden');
+  }
+  function showMine(files) {
+    const box = $('upMine');
+    box.innerHTML = '';
+    if (!files.length) { box.textContent = 'Nothing submitted yet.'; return; }
+    files.forEach(f => box.appendChild(el('div', '', '✓ ' + f.name + ' — ' + f.time.slice(0, 16) + (f.late ? ' (LATE)' : ''))));
+  }
+  $('upContinue').addEventListener('click', async () => {
+    const err = $('upLoginErr'); err.classList.add('hidden');
+    const name = $('upName').value, code = $('upCode').value.trim();
+    if (!name || !code) { err.textContent = 'Please choose your name and type your access code.'; err.classList.remove('hidden'); return; }
+    const b = $('upContinue'); b.disabled = true; b.textContent = 'Checking…';
+    let r;
+    try { r = await api('outputMine', { uploadKey: U.key, name: name, code: code }); } catch (e) { r = { ok: false, error: e.message }; }
+    b.disabled = false; b.textContent = 'Continue';
+    if (!r.ok) { err.textContent = r.error; err.classList.remove('hidden'); return; }
+    U.name = name; U.code = code;
+    $('upLogin').classList.add('hidden');
+    $('upWork').classList.remove('hidden');
+    showMine(r.files);
+    if (U.info.closed) { $('upFiles').disabled = true; $('upSendLink').disabled = true; }
+  });
+  $('upFiles').addEventListener('change', (e) => {
+    U.files = [].slice.call(e.target.files || []);
+    const box = $('upChosen'); box.innerHTML = '';
+    let bad = '';
+    U.files.forEach(f => {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      const mb = f.size / 1048576;
+      let note = '';
+      if (U.info.types.indexOf(ext) === -1) { note = ' — not allowed'; bad = 'Remove files that are not allowed.'; }
+      else if (mb > U.info.maxMB) { note = ' — too big (' + mb.toFixed(1) + ' MB). Use a Google Drive link instead.'; bad = 'Some files are too big.'; }
+      box.appendChild(el('div', '', '📄 ' + f.name + ' (' + (mb < 1 ? Math.round(f.size / 1024) + ' KB' : mb.toFixed(1) + ' MB') + ')' + note));
+    });
+    $('upSend').classList.toggle('hidden', !U.files.length || Boolean(bad));
+    if (bad) upMsg(bad, 'err'); else $('upMsg').classList.add('hidden');
+  });
+  function readBase64(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+      fr.onerror = () => reject(new Error('Could not read ' + file.name));
+      fr.readAsDataURL(file);
+    });
+  }
+  $('upSend').addEventListener('click', async () => {
+    const b = $('upSend'); b.disabled = true;
+    let done = 0;
+    for (const f of U.files) {
+      b.textContent = 'Uploading ' + (done + 1) + ' of ' + U.files.length + '… please keep this page open';
+      let r;
+      try {
+        const data = await readBase64(f);
+        r = await api('outputUpload', { uploadKey: U.key, name: U.name, code: U.code, fileName: f.name, mimeType: f.type || 'application/octet-stream', data: data });
+      } catch (e) { r = { ok: false, error: e.message }; }
+      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Upload'; upMsg('Upload stopped at “' + f.name + '”: ' + ((r && r.error) || 'please try again.'), 'err'); return; }
+      done++;
+      showMine(r.files);
+    }
+    b.disabled = false; b.textContent = 'Upload'; b.classList.add('hidden');
+    U.files = []; $('upFiles').value = ''; $('upChosen').innerHTML = '';
+    upMsg('✓ ' + done + ' file(s) submitted. Your teacher can see them now.', 'ok');
+  });
+  $('upSendLink').addEventListener('click', async () => {
+    const link = $('upLink').value.trim();
+    if (!/^https:\/\/\S+$/.test(link)) return upMsg('Please paste a full link that starts with https://', 'err');
+    const b = $('upSendLink'); b.disabled = true; b.textContent = 'Submitting…';
+    let r;
+    try { r = await api('outputUpload', { uploadKey: U.key, name: U.name, code: U.code, link: link }); } catch (e) { r = { ok: false, error: e.message }; }
+    b.disabled = false; b.textContent = 'Submit link';
+    if (!r.ok) return upMsg(r.error, 'err');
+    $('upLink').value = '';
+    showMine(r.files);
+    upMsg('✓ Link submitted. Make sure its sharing is set to “Anyone with the link”.', 'ok');
+  });
 
   start(); // runs after everything above is defined
 </script>
