@@ -414,7 +414,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 7 — v7.1';
+  const SITE_VERSION = 'Stage 8 — v8.0';
   // One student site can serve many teachers: each link names its teacher's Quiz Hub (s = deployment id).
   function apiFromLink() {
     if (window.QUIZHUB_IGNORE_LINK_API) return '';
@@ -1175,6 +1175,14 @@
           await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODELS);
           await faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODELS);
           Q.faceReady = true;
+          // Warm-up: the very first face scan is the slowest (the device prepares its graphics chip).
+          // Doing it now, before the timer starts, keeps the first question from freezing.
+          setFaceStatus('🙂 Face check: getting ready…');
+          try {
+            const wv = photoSource() || $('loginCam');
+            if (wv && wv.videoWidth) await faceapi.detectAllFaces(wv, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks(true);
+          } catch (e) {}
+          Q.faceWarm = true;
           setFaceStatus('🙂 Face check: ready ✓');
         } catch (e) {
           setFaceStatus('Face check could not load on this device. Your teacher will see this.');
@@ -1572,6 +1580,16 @@
     if (Q.desktop && window.screen.isExtended) return fail('A second monitor is connected. Unplug it (or set your display to show on one screen only), then tap Start again.');
     const btn = $('qStart');
     btn.disabled = true; btn.textContent = 'Starting…';
+    Q.perf = { clickAt: performance.now() };
+    if (Q.faceCheck && !Q.faceWarm) {
+      // Finish preparing the face check BEFORE the timer starts (no time is lost while waiting).
+      btn.textContent = 'Getting the face check ready… (first time only)';
+      const t0 = performance.now();
+      await Promise.race([loadFaceCheck(), new Promise(r => setTimeout(r, 25000))]);
+      Q.perf.prepMs = performance.now() - t0;
+      Q.perf.clickAt = performance.now();
+      btn.textContent = 'Starting…';
+    }
     if (Q.desktop) enterFullscreen();
     if (Q.audioCtx && Q.audioCtx.state === 'suspended') Q.audioCtx.resume().catch(() => {});
     enableWakeLock();
@@ -1618,13 +1636,18 @@
     startCountdown();
     const resumed = Q.idx > 0 || Q.photosTaken > 0;
     planPhotos(Q.idx, resumed);
-    if (Q.camera) takePhoto(resumed ? 'resume' : 'start');
     if (resumed) showBanner('Welcome back. Your saved answers were kept, and this reload was recorded.', false);
-    if (Q.desktop) startScreenWatch();
-    if (Q.faceCheck) startFaceLoop();
-    if (Q.mic) { startVoiceWatch(); $('barMic').classList.remove('hidden'); }
     document.addEventListener('keydown', () => { Q.lastKey = Date.now(); }, true);
-    if (Q.deskToken) startDeskWatch();
+    if (Q.mic) $('barMic').classList.remove('hidden');
+    // Start the watchers one at a time (not all in the same second) so the first question
+    // stays responsive on slower laptops and phones.
+    const later = (ms, fn) => setTimeout(() => { if (Q.active) (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : fn()); }, ms);
+    if (Q.desktop) later(300, startScreenWatch);
+    if (Q.mic) startVoiceWatch(); // light: just reads the sound level 10 times a second
+    if (Q.deskToken) later(2000, startDeskWatch);
+    if (Q.camera) later(2800, () => takePhoto(resumed ? 'resume' : 'start'));
+    if (Q.faceCheck) later(4000, startFaceLoop);
+    watchSmoothness();
     renderItem();
     Q.tTimer = setInterval(timerTick, 500);
   }
@@ -1696,6 +1719,35 @@
   }
 
   // ---------- Question view ----------
+  // Measures how responsive the device is at the start (sent once; shown to the teacher)
+  function watchSmoothness() {
+    const P = Q.perf = Q.perf || {};
+    P.shownAt = performance.now();
+    P.startMs = P.clickAt ? P.shownAt - P.clickAt : 0;
+    P.frozenMs = 0; P.longestMs = 0;
+    let last = performance.now();
+    const until = last + 40000;
+    const frame = (t) => {
+      if (!Q.active) return;
+      if (!document.hidden) {
+        const gap = t - last;
+        if (gap > 250) { P.frozenMs += gap; P.longestMs = Math.max(P.longestMs, gap); }
+      }
+      last = t;
+      if (t < until) requestAnimationFrame(frame);
+    };
+    document.addEventListener('visibilitychange', () => { last = performance.now(); });
+    requestAnimationFrame(frame);
+    $('viewExam').addEventListener('pointerdown', () => { if (!P.firstClickMs) P.firstClickMs = performance.now() - P.shownAt; }, true);
+    setTimeout(sendPerf, 40000);
+  }
+  function sendPerf() {
+    const P = Q.perf;
+    if (!P || P.sent || !Q.token || !Q.active) return;
+    P.sent = true;
+    enqueue({ perf: { startMs: P.startMs || 0, firstClickMs: P.firstClickMs || 0, frozenMs: P.frozenMs || 0, longestMs: P.longestMs || 0, prepMs: P.prepMs || 0 } });
+  }
+
   function renderItem() {
     if (Q.idx >= Q.items.length) return submit('MANUAL_SUBMIT');
     const it = Q.items[Q.idx];
@@ -2083,6 +2135,7 @@
   async function submit(reason) {
     if (Q.submitting) return;
     Q.submitting = true;
+    sendPerf();
     Q.active = false;
     clearInterval(Q.timer);
     Q.photoTimers.forEach(clearTimeout);
@@ -2121,9 +2174,10 @@
     $('qDoneRef').textContent = 'Reference ID: ' + (r.refId || '');
     $('qDoneRef').className = 'receipt-code' + (terminated ? ' bad' : '');
     if (r.score !== undefined) {
-      $('qDoneScore').textContent = 'Score: ' + r.score + ' / ' + r.max + ' (' + r.percent + '%)';
+      $('qDoneScore').textContent = 'Score: ' + r.score + ' / ' + r.max + ' (' + r.percent + '%)' + (r.review && !Q.preview ? ' — not final yet' : '');
       $('qDoneScore').classList.remove('hidden');
     }
+    if (r.review && !Q.preview) $('qDoneDesc').textContent += ' Your teacher will check it first; your final result will be emailed to you.';
     $('qDoneMeta').textContent = Q.name + ' · ' + (r.submittedAt || '');
     show('viewQuizDone');
   }
