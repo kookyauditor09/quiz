@@ -414,7 +414,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 8 — v8.0';
+  const SITE_VERSION = 'Stage 8 — v8.2';
   // One student site can serve many teachers: each link names its teacher's Quiz Hub (s = deployment id).
   function apiFromLink() {
     if (window.QUIZHUB_IGNORE_LINK_API) return '';
@@ -2174,7 +2174,7 @@
     $('qDoneRef').textContent = 'Reference ID: ' + (r.refId || '');
     $('qDoneRef').className = 'receipt-code' + (terminated ? ' bad' : '');
     if (r.score !== undefined) {
-      $('qDoneScore').textContent = 'Score: ' + r.score + ' / ' + r.max + ' (' + r.percent + '%)' + (r.review && !Q.preview ? ' — not final yet' : '');
+      $('qDoneScore').textContent = 'Score: ' + r.score + ' / ' + r.max + ' (' + r.percent + '%) · Base-50 equivalent: ' + (Math.round((Number(r.percent) / 2 + 50) * 100) / 100) + (r.review && !Q.preview ? ' — not final yet' : '');
       $('qDoneScore').classList.remove('hidden');
     }
     if (r.review && !Q.preview) $('qDoneDesc').textContent += ' Your teacher will check it first; your final result will be emailed to you.';
