@@ -138,7 +138,12 @@
     .qr-box { display: inline-block; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; }
     .qr-box svg { display: block; width: 210px; height: 210px; }
     #dVideo { width: 100%; border-radius: 12px; background: #000; margin: 10px 0; }
-    .brand-bar { display: flex; align-items: center; gap: 12px; margin: 14px 2px 0; }
+    .site-banner { display: block; width: 100%; max-width: 760px; margin: 0 auto 14px; border-radius: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.12); }
+  .site-banner.off { display: none; }
+  .guide-box { margin: -4px 0 14px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; background: #f8fafc; }
+  .guide-box summary { cursor: pointer; font-weight: 700; color: var(--primary, #1a4d8f); }
+  .guide-img { display: block; width: 100%; border-radius: 10px; margin-top: 8px; }
+  .brand-bar { display: flex; align-items: center; gap: 12px; margin: 14px 2px 0; }
     .brand-bar img { height: 52px; max-width: 160px; object-fit: contain; }
     .brand-bar div { font-weight: 800; color: var(--primary); font-size: 0.9rem; line-height: 1.25; }
     .gtable { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 6px 0; }
@@ -163,6 +168,7 @@
   </div>
   <div class="container" id="mainBox">
     <div id="brandBar" class="brand-bar hidden"><img id="brandLogo" alt=""><div id="brandText"></div></div>
+    <img id="siteBanner" class="site-banner hidden" alt="">
 
     <!-- LOADING -->
     <div id="viewLoading" class="card center"><p>Loading…</p></div>
@@ -183,6 +189,7 @@
 
     <!-- REGISTRATION FORM -->
     <div id="viewForm" class="card hidden">
+      <details class="guide-box hidden" open><summary>📋 How to take the quiz (tap to fold)</summary><img class="guide-img" alt="How to take the quiz"></details>
       <div id="schoolTag" class="school-tag"></div>
       <h1>Class Registration</h1>
       <p class="sub" id="classLine"></p>
@@ -222,7 +229,7 @@
       <div class="privacy">
         <p><b>Privacy notice (Data Privacy Act of 2012)</b></p>
         <p>Your teacher, <b id="pTeacher"></b>, collects your <b>name</b>, <b>email address</b><span id="pSelfie"> and a <b>selfie holding your school ID</b></span> to (1) send you your quiz access code and (2) confirm that you are the one taking quizzes in this class.</p>
-        <p>During quizzes, your teacher may also turn on your camera to take photos of you at random times and when something unusual is detected (for example, no face or another person in view), and your microphone to record short audio clips (about 10 seconds) if talking is detected — you are told whenever a clip is recorded. The quiz also records when you leave the quiz screen or use a second monitor. Your teacher may use automatic face matching to compare your quiz photos with your registration selfie; the result is only a guide for your teacher, who checks the photos personally.</p>
+        <p>During quizzes, your teacher may also turn on your camera to take photos of you at random times and when something unusual is detected (for example, no face or another person in view), and your microphone to record short audio clips (about 10 seconds) if talking is detected — you are told whenever a clip is recorded. The quiz also records when you leave the quiz screen or use a second monitor. Your teacher may compare your quiz photos with your registration selfie to confirm it is you.</p>
         <p>This information is kept in your teacher’s private Google Drive, is seen only by your teacher, and is deleted at the end of the semester. You may ask your teacher to show, correct or delete your information at any time.</p>
       </div>
       <label class="check"><input type="checkbox" id="consent"> <span>I have read the privacy notice and I agree.</span></label>
@@ -339,6 +346,7 @@
   <div class="container quiz-wrap">
     <!-- QUIZ LOGIN -->
     <div id="viewQuizLogin" class="card hidden">
+      <details class="guide-box hidden" open><summary>📋 Before you start (tap to fold)</summary><img class="guide-img" alt="How to take the quiz"></details>
       <div id="qSchool" class="school-tag"></div>
       <h1 id="qTitle"></h1>
       <p class="sub" id="qClass"></p>
@@ -414,7 +422,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 8 — v8.2';
+  const SITE_VERSION = 'Stage 8 — v8.3';
   // One student site can serve many teachers: each link names its teacher's Quiz Hub (s = deployment id).
   function apiFromLink() {
     if (window.QUIZHUB_IGNORE_LINK_API) return '';
@@ -433,6 +441,8 @@
     ['viewLoading', 'viewError', 'viewHome', 'viewForm', 'viewDone', 'viewQuizLogin', 'viewExam', 'viewQuizDone', 'viewUpload', 'viewGrades', 'viewDesk'].forEach(v => $(v).classList.add('hidden'));
     $(id).classList.remove('hidden');
     $('mainBox').classList.toggle('hidden', !$('mainBox').contains($(id)));
+    // The banner stays off the quiz itself and the phone desk camera
+    $('siteBanner').classList.toggle('off', id === 'viewExam' || id === 'viewDesk');
     window.scrollTo(0, 0);
   }
   function showError(title, msg) {
@@ -521,12 +531,29 @@
   }
   const THEME_KEY = 'qh_theme_' + API;
   try { applyTheme(localStorage.getItem(THEME_KEY) || ''); } catch (e) {}
+  // Banner / how-to picture: downloaded once, then kept on the phone until the teacher changes it
+  async function loadSiteImage(kind, v, done) {
+    if (!v) return;
+    const key = 'qh_img_' + kind + '_' + API;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved && saved.v === v && saved.d) return done(saved.d);
+    } catch (e) {}
+    try {
+      const r = await api('siteImage', { kind: kind });
+      if (!r || !r.ok || !r.data) return;
+      done(r.data);
+      try { localStorage.setItem(key, JSON.stringify({ v: r.v, d: r.data })); } catch (e) {}
+    } catch (e) { /* optional */ }
+  }
   async function loadBranding() {
     try {
       const r = await api('branding');
       if (!r || !r.ok) return;
       applyTheme(r.color || '');
       try { localStorage.setItem(THEME_KEY, r.color || ''); } catch (e) {}
+      loadSiteImage('banner', r.banner, d => { $('siteBanner').src = d; $('siteBanner').classList.remove('hidden'); });
+      loadSiteImage('guide', r.guide, d => document.querySelectorAll('.guide-box').forEach(b => { b.querySelector('img').src = d; b.classList.remove('hidden'); }));
       if (!r.logo && !r.school) return;
       if (r.logo) $('brandLogo').src = r.logo; else $('brandLogo').classList.add('hidden');
       $('brandText').textContent = r.school || '';
