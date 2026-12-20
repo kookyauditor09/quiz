@@ -228,9 +228,11 @@
       <div class="step" id="privacyStep">Step 4 · Privacy notice</div>
       <div class="privacy">
         <p><b>Privacy notice (Data Privacy Act of 2012)</b></p>
-        <p>Your teacher, <b id="pTeacher"></b>, collects your <b>name</b>, <b>email address</b><span id="pSelfie"> and a <b>selfie holding your school ID</b></span> to (1) send you your quiz access code and (2) confirm that you are the one taking quizzes in this class.</p>
-        <p>During quizzes, your teacher may also turn on your camera to take photos of you at random times and when something unusual is detected (for example, no face or another person in view), and your microphone to record short audio clips (about 10 seconds) if talking is detected — you are told whenever a clip is recorded. The quiz also records when you leave the quiz screen or use a second monitor. Your teacher may compare your quiz photos with your registration selfie to confirm it is you.</p>
-        <p>This information is kept in your teacher’s private Google Drive, is seen only by your teacher, and is deleted at the end of the semester. You may ask your teacher to show, correct or delete your information at any time.</p>
+        <p><b>What I collect:</b> your name and email address<span id="pSelfie">, and a selfie holding your school ID</span>. When you take quizzes and submit work, I also keep your answers, scores, time spent, attendance, uploaded files and grades. If a quiz uses the camera, photos of you are taken at random times and when something unusual is noticed (for example, no face or another person in view). The face check runs on your own device; only the photos are sent. The quiz also records when you leave the quiz screen or use a second monitor. Quiz Hub does not use your microphone.</p>
+        <p><b>Why:</b> to send you your access code, to confirm that you are the one taking each quiz, to check and grade your work, and to keep this class's record for <span id="pSchool">the school</span>.</p>
+        <p><b>Who sees it:</b> only me, your teacher, <b id="pTeacher"></b>. It is stored in my Google account (Google Drive, Sheets and Gmail). Your final grades go to the school. Nothing is posted publicly, and your scores are shown only to you.</p>
+        <p><b>How long:</b> your selfie and quiz photos are deleted at the end of the semester. Your scores, attendance and grades are kept as part of the class record for as long as the school requires.</p>
+        <p><b>Your rights:</b> you may ask me at any time to show, correct or delete your information, or to withdraw your consent. If you cannot use a camera, tell me before the quiz so we can agree on another way. To reach me, reply to any Quiz Hub email from me.</p>
       </div>
       <label class="check"><input type="checkbox" id="consent"> <span>I have read the privacy notice and I agree.</span></label>
 
@@ -422,7 +424,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 8 — v8.3a';
+  const SITE_VERSION = 'Stage 8 — v8.3c';
   // One student site can serve many teachers: each link names its teacher's Quiz Hub (s = deployment id).
   function apiFromLink() {
     if (window.QUIZHUB_IGNORE_LINK_API) return '';
@@ -656,6 +658,7 @@
     $('classLine').textContent = res.subject + ' — ' + res.section + ' · ' + res.semester;
     $('teacherLine').textContent = 'Teacher: ' + res.teacher;
     $('pTeacher').textContent = res.teacher;
+    if (res.school) $('pSchool').textContent = res.school;
 
     if (!res.names.length) {
       return showError('Registration', 'Everyone on the class list has already registered. If your name is missing or someone registered under your name, message your teacher.');
