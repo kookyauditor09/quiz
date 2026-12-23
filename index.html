@@ -22,6 +22,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a4d8f'/%3E%3Cpath d='M19 33l9 9 17-19' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Quiz Hub — Students</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..700&family=Source+Serif+4:wght@600&display=swap">
   <script src="config.js"></script>
   <style>
     :root {
@@ -189,6 +192,57 @@
     .overlay-card { animation: qh-pop 200ms ease-out both; }
     #viewDone .big, #viewQuizDone .big { display: inline-block; animation: qh-success 420ms ease-out both; }
     .canvas-box.qh-next, #answerArea.qh-next { animation: qh-enter 200ms ease-out both; }
+
+    /* ---------- v8.3f: own look. Every colour above is kept (logo palette); only fonts, shapes and layout change ---------- */
+    :root { --font-body: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-head: "Source Serif 4", Georgia, "Times New Roman", serif; --rule: #cbd5e1; }
+    body { font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+    h1, h2 { font-family: var(--font-head); font-weight: 600; letter-spacing: -0.005em; }
+    h1 { font-size: 1.62rem; line-height: 1.2; margin-bottom: 6px; }
+    /* Pages are flat sheets with square corners, not floating rounded cards */
+    .card { border-radius: 3px; box-shadow: none; border-color: var(--rule); padding: 26px 24px; }
+    .btn, .cam-btn, select, input[type=email], input[type=text], textarea.answer, .alert, .privacy, .guide-box,
+    .receipt-code, .gterm, .qr-box, .canvas-box, .m-term, .m-slot, .m-bank, .tile, .ord-row, .ord-btn, #photoPreview, #camVideo, #loginCam, #dVideo { border-radius: 3px; }
+    .btn { font-weight: 700; letter-spacing: 0.01em; }
+    .cam-btn { border-style: solid; border-width: 1px; }
+    /* Letterhead: school name and logo once, at the top, with a rule under it */
+    .brand-bar { margin: 0 0 18px; padding: 16px 2px 12px; border-bottom: 2px solid var(--top); }
+    .brand-bar div { font-family: var(--font-head); font-weight: 600; font-size: 1.08rem; color: var(--top); }
+    .site-banner { border-radius: 3px; box-shadow: none; }
+    /* School name sits under the title as a plain line (no small capital label above headings) */
+    .school-tag { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.95rem; color: var(--muted); margin: 0 0 2px; }
+    #brandBar:not(.hidden) ~ .card .school-tag { display: none; }
+    .sub { font-size: 0.95rem; }
+    /* Form sections read like a paper form: numbered heading over a thin rule */
+    .step { font-family: var(--font-head); font-weight: 600; font-size: 1.12rem; color: var(--text);
+      margin: 28px 0 2px; padding-top: 18px; border-top: 1px solid var(--border); }
+    /* Quiz: part name is plain text, question number on the right, a rule under both */
+    .q-head { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .part-badge { background: none; color: var(--text); padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0;
+      font-family: var(--font-head); font-weight: 600; font-size: 1.05rem; }
+    .q-counter { font-weight: 600; }
+    .opt-card { border-width: 1px; border-color: var(--rule); border-radius: 3px; }
+    .opt-card.selected { box-shadow: inset 0 0 0 2px var(--primary); }
+    /* Choices get letters, like a printed test */
+    #answerArea > div:not(.tf-grid) { counter-reset: qh-opt; }
+    #answerArea > div:not(.tf-grid) > .opt-card > span::before { counter-increment: qh-opt; content: counter(qh-opt, upper-alpha) ".\00a0\00a0"; font-weight: 700; color: var(--muted); }
+    .pill { border-radius: 3px; }
+    .progress-wrap { border-radius: 0; height: 4px; }
+    .receipt-code { border-style: dashed; letter-spacing: 0.02em; }
+    /* Finished screens: left-aligned, the mark sits beside the heading instead of a big icon on top */
+    #viewDone, #viewQuizDone, #viewHome { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; text-align: left; align-items: start; }
+    #viewDone > *, #viewQuizDone > *, #viewHome > * { grid-column: 2; }
+    #viewDone > .big, #viewQuizDone > .big, #viewHome > .big { grid-column: 1; grid-row: 1 / span 2; font-size: 1.7rem; line-height: 1; margin: 2px 0 0; }
+    #viewQuizDone .receipt-code { justify-self: start; }
+    .overlay-card h2 { font-size: 1.4rem; }
+    /* Phones: sheets run edge to edge */
+    @media (max-width: 600px) {
+      .container { padding-left: 0; padding-right: 0; }
+      .card { border-radius: 0; border-left: 0; border-right: 0; padding: 22px 18px; }
+      .brand-bar { padding: 14px 18px 10px; margin-bottom: 0; }
+      .site-banner { border-radius: 0; margin-bottom: 0; }
+      .container > .alert { margin-left: 12px; margin-right: 12px; }
+    }
     /* People who turn off motion on their phone or computer get none */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
@@ -231,19 +285,19 @@
     <!-- REGISTRATION FORM -->
     <div id="viewForm" class="card hidden">
       <details class="guide-box hidden" open><summary>📋 How to take the quiz (tap to fold)</summary><img class="guide-img" alt="How to take the quiz"></details>
-      <div id="schoolTag" class="school-tag"></div>
       <h1>Class registration</h1>
+      <div id="schoolTag" class="school-tag"></div>
       <p class="sub" id="classLine"></p>
       <p class="sub" id="teacherLine"></p>
 
       <div class="alert alert-info">Register only once. Your access code for all quizzes in this class will be sent to your email.</div>
 
-      <div class="step">Step 1 · Your name</div>
+      <div class="step">1. Your name</div>
       <label class="lbl" for="nameSelect">Choose your name from the class list</label>
       <select id="nameSelect"><option value="">— Choose your name —</option></select>
       <div class="hint">Name not on the list? Message your teacher before registering.</div>
 
-      <div class="step">Step 2 · Your email</div>
+      <div class="step">2. Your email</div>
       <label class="lbl" for="email1">Email address you check most often</label>
       <input type="email" id="email1" autocomplete="email" placeholder="name@example.com">
       <label class="lbl" for="email2">Type the same email again</label>
@@ -251,7 +305,7 @@
       <div class="hint">Your access code will be sent here. Use your own email, not a classmate’s.</div>
 
       <div id="selfieSection" class="hidden">
-        <div class="step">Step 3 · Selfie with your school ID</div>
+        <div class="step">3. Selfie with your school ID</div>
         <ul class="tips">
           <li>Hold your <b>school ID beside your face</b>.</li>
           <li>Your face and the ID photo must both be clear.</li>
@@ -266,7 +320,7 @@
         <img id="photoPreview" class="hidden" alt="Your selfie">
       </div>
 
-      <div class="step" id="privacyStep">Step 4 · Privacy notice</div>
+      <div class="step" id="privacyStep">4. Privacy notice</div>
       <div class="privacy">
         <p><b>Privacy notice (Data Privacy Act of 2012)</b></p>
         <p><b>What I collect:</b> your name and email address<span id="pSelfie">, and a selfie holding your school ID</span>. When you take quizzes and submit work, I also keep your answers, scores, time spent, attendance, uploaded files and grades. If a quiz uses the camera, photos of you are taken at random times and when something unusual is noticed (for example, no face or another person in view). The face check runs on your own device; only the photos are sent. The quiz also records when you leave the quiz screen or use a second monitor. Quiz Hub does not use your microphone.</p>
@@ -283,8 +337,8 @@
 
     <!-- OUTPUT UPLOAD -->
     <div id="viewUpload" class="card hidden">
-      <div id="upSchool" class="school-tag"></div>
       <h1 id="upTitle">Submit your work</h1>
+      <div id="upSchool" class="school-tag"></div>
       <p class="sub" id="upClass"></p>
       <div id="upDue" class="alert alert-info"></div>
       <div id="upInstr" class="alert alert-info hidden" style="white-space:pre-wrap"></div>
@@ -317,8 +371,8 @@
 
     <!-- DESK CAMERA (on the student's phone) -->
     <div id="viewDesk" class="card hidden">
-      <div id="dSchool" class="school-tag"></div>
       <h1>Desk camera</h1>
+      <div id="dSchool" class="school-tag"></div>
       <p class="sub" id="dWho"></p>
       <div id="dStep1">
         <ol class="rules">
@@ -336,8 +390,8 @@
 
     <!-- MY GRADES -->
     <div id="viewGrades" class="card hidden">
-      <div id="gSchool" class="school-tag"></div>
       <h1>My grades</h1>
+      <div id="gSchool" class="school-tag"></div>
       <p class="sub" id="gClass"></p>
       <div id="gLogin">
         <label class="lbl" for="gName">Your name</label>
@@ -390,8 +444,8 @@
     <!-- QUIZ LOGIN -->
     <div id="viewQuizLogin" class="card hidden">
       <details class="guide-box hidden" open><summary>📋 Before you start (tap to fold)</summary><img class="guide-img" alt="How to take the quiz"></details>
-      <div id="qSchool" class="school-tag"></div>
       <h1 id="qTitle"></h1>
+      <div id="qSchool" class="school-tag"></div>
       <p class="sub" id="qClass"></p>
       <div id="qWindow" class="alert alert-info"></div>
       <div id="qInstructions" class="alert alert-info hidden" style="white-space:pre-wrap"></div>
@@ -465,7 +519,7 @@
   </div>
 
 <script>
-  const SITE_VERSION = 'Stage 8 — v8.3c';
+  const SITE_VERSION = 'Stage 8 — v8.3f';
   // One student site can serve many teachers: each link names its teacher's Quiz Hub (s = deployment id).
   function apiFromLink() {
     if (window.QUIZHUB_IGNORE_LINK_API) return '';
@@ -712,10 +766,10 @@
 
     if (res.requireSelfie) {
       $('selfieSection').classList.remove('hidden');
-      $('privacyStep').textContent = 'Step 4 · Privacy notice';
+      $('privacyStep').textContent = '4. Privacy notice';
     } else {
       $('pSelfie').classList.add('hidden');
-      $('privacyStep').textContent = 'Step 3 · Privacy notice';
+      $('privacyStep').textContent = '3. Privacy notice';
     }
     show('viewForm');
   }
@@ -1883,7 +1937,7 @@
     const lh = Math.round(fs * 1.48);
     const padX = 14, padY = 18;
     const maxW = cw - padX * 2;
-    const font = '600 ' + fs + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const font = '600 ' + fs + 'px "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; // v8.3f font
     ctx.font = font;
     const lines = [];
     String(text).split('\n').forEach(p => {
